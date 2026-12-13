@@ -414,6 +414,7 @@ export function scenarioPanel(chart, busy) {
     expanded = false
   let data = null,
     request = null,
+    pendingCutoff = 0,
     inputKey = '',
     key = '',
     saved = null,
@@ -687,6 +688,7 @@ export function scenarioPanel(chart, busy) {
     if (inputKey === body && (data || request)) return
     clear()
     inputKey = body
+    pendingCutoff = cutoff
     const current = (request = new AbortController())
     const timeout = setTimeout(() => current.abort(), 90000)
     current.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true })
@@ -743,9 +745,13 @@ export function scenarioPanel(chart, busy) {
       el('same-count').textContent = 24 - up - down + ' flat'
       el('fall-count').textContent = down + ' down'
       el('forecast-body').hidden = canvas.hidden = false
+      // Keep a slow forecast anchored to its original input when the feed advances.
+      frozen = !replay && chart.analysisAnchor().cutoff > cutoff
       el('freeze').hidden = replay
-      el('freeze').textContent = 'Track live prices'
-      el('freeze').title = 'Keep this forecast and compare it as prices arrive'
+      el('freeze').textContent = frozen ? 'Refresh forecast' : 'Track live prices'
+      el('freeze').title = frozen
+        ? 'Use the latest closed candles'
+        : 'Keep this forecast and compare it as prices arrive'
       message(
         (replay && cutoff + 12 * step !== a.cutoff ? 'Earlier start' : 'Start') +
           ' · ' +
@@ -789,7 +795,9 @@ export function scenarioPanel(chart, busy) {
       frozen = false
       zoom = 1
     }
-    if (request && a.step === lastStep && replay) return
+    if (request && a.step === lastStep) {
+      if (replay || (a.cutoff > pendingCutoff && chart.viewport().follow)) return
+    }
     lastStep = a.step
     run(a)
   }

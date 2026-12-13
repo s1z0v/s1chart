@@ -56,13 +56,26 @@ async function check(engine, touch) {
         if (!String(path).endsWith('/forecast')) return fetch(path, options)
         stats.requests++
         stats.pending++
-        return new Promise((resolve) =>
+        return new Promise((resolve) => {
+          const { start, step } = JSON.parse(options.body)
+          window.finishForecast = () => {
+            stats.pending--
+            resolve({
+              ok: true,
+              json: async () => ({
+                model: 'Kronos-base',
+                cutoff: start + 128 * step,
+                step,
+                paths: Array.from({ length: 24 }, () => Array(12).fill(125)),
+              }),
+            })
+          }
           options.signal.addEventListener('abort', () => {
             stats.pending--
             // Simulate a response racing with cancellation.
             setTimeout(() => resolve({ ok: true, json: async () => ({ paths: [] }) }), 50)
-          }),
-        )
+          })
+        })
       }
     })
     let config
@@ -245,12 +258,56 @@ async function check(engine, touch) {
     assert.equal((await metrics()).workers, 0)
     assert.equal((await metrics()).intervals, 0)
     assert.equal(await page.locator('#chart canvas').count(), 0)
+    // A slow model must finish even when the next bar arrives before its response.
+    config = 'kronos'
+    await page.addInitScript(() => {
+      const bar = (i) => ({ time: i * 60000, open: 123, high: 126, low: 122, close: 124 })
+      window.WebSocket = class extends EventTarget {
+        static OPEN = 1
+        static CLOSING = 2
+        readyState = 1
+        constructor() {
+          super()
+          const send = (frame) =>
+            this.onmessage?.({ data: JSON.stringify({ symbol: 'TEST/USD', ...frame }) })
+          window.advance = () => send({ type: 'update', value: bar(301) })
+          queueMicrotask(() =>
+            send({ type: 'history', bars: Array.from({ length: 301 }, (_, i) => bar(i)) }),
+          )
+        }
+        close() {
+          this.readyState = 3
+          this.dispatchEvent(new Event('close'))
+        }
+      }
+    })
+    await open('kronos')
+    await page.waitForFunction(() => window.metrics.pending === 1)
+    await page.evaluate(async () => {
+      window.advance()
+      // Allow the chart to paint the new candle before the outstanding fetch resolves.
+      await new Promise(requestAnimationFrame)
+    })
+    assert.equal((await metrics()).requests, 1)
+    await page.evaluate(() => window.finishForecast())
+    await page.waitForSelector('#freeze:visible')
+    await page.waitForFunction(() => document.querySelector('#actual-price').textContent === '1 of 12')
+    assert.equal((await metrics()).requests, 1)
+    assert.equal(await page.locator('#freeze').innerText(), 'Refresh forecast')
+    await press('#freeze')
+    await page.waitForFunction(() => window.metrics.requests === 2 && window.metrics.pending === 1)
+    await page.evaluate(() => window.finishForecast())
+    await page.waitForSelector('#freeze:visible')
+    assert.equal(await page.locator('#freeze').innerText(), 'Track live prices')
+    assert.ok(await page.locator('#observed').isHidden())
+    await press('#close-panel')
+    assert.equal((await metrics()).pending, 0)
     assert.deepEqual(errors, [])
     console.log(
       'PASS',
       engine,
       touch ? 'touch' : 'desktop',
-      'extensions, catalog, common worker, cancellation, partial and empty config, cleanup',
+      'extensions, catalog, common worker, cancellation, delayed forecast, partial and empty config, cleanup',
     )
   } finally {
     await browser.close()
