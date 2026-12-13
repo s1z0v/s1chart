@@ -1,0 +1,13 @@
+{
+  "name": "s1-chart",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {"types":"./index.d.ts","default":"./index.js"},
+    "./compact": {"types":"./index.d.ts","default":"./dist/s1-chart.min.js"}
+  },
+  "scripts": { "test":"node --test test/*.test.js", "start":"node demo/server.js" },
+  "engines":{"node":">=22"},
+  "devDependencies":{"ws":"^8.18.0"}
+}

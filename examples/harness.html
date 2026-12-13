@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S1 Chart | Agent JSON</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fd;color:#192d4a;font:15px/1.5 system-ui,sans-serif}main{width:min(1040px,96vw);margin:5vh auto}
+header,.tools,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}h1{font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.04em;margin:8px 0}h2{margin:0 0 5px;color:#243b61;font-size:16px}
+small{color:#6945c4;font-weight:750;letter-spacing:.1em}p{margin:4px 0 14px;color:#536882}
+section{border-radius:18px;background:white;border:1px solid #d7e2f4;box-shadow:0 4px 25px #21487509;overflow:hidden}
+#plot{position:relative;height:clamp(235px,48vh,520px)}button,select{font:600 14px system-ui;background:white;color:#263f63;border-radius:9px;border:1px solid #c3d2ee;padding:10px 13px;min-height:42px;cursor:pointer}button:disabled{opacity:.52}
+button:hover,button:focus-visible,select:hover{background:#f2f5ff;border-color:#6b56ce}
+#agent button:first-child{background:#5a3ec8;color:white;border-color:#5a3ec8}
+#agent{padding:18px 22px;border-top:1px solid #e1e8f6;background:#fafbff}
+footer{margin-top:16px;padding-inline:5px;font-size:14px;color:#425c7b}
+output{font-weight:600;color:#0b7662} [role=status]{color:#405a7f}
+@media(max-width:620px){main{margin:14px auto;width:95vw}header{margin-bottom:12px;gap:0}#agent{padding:12px}button,select{padding:8px 10px;font-size:13px}.tools{gap:6px}}
+</style>
+<main>
+<header><div><small>S1 Chart &nbsp; / &nbsp; AGENT JSON</small><h1>Share what you see</h1><p>DEMO/USD · Synthetic candles · Local only</p></div>
+<div class="tools"><select aria-label="Timeframe"><option value="1">1m</option><option value="5">5m</option></select>
+<button id="reset">Latest</button><button id="tick">Add a candle</button></div></header>
+<section><div id="plot"></div>
+<div id="agent"><h2>Export a snapshot</h2><p>Pan and zoom, or select a range. A selection stays fixed as new candles arrive.</p></div>
+</section>
+<footer><div><b>Public API check</b><br><output aria-live="polite">Ready</output></div><button id="verify">Run checks</button></footer>
+</main>
+<script type="module">
+import { createChart } from '../index.js'
+import { readView, mountAgent } from '../demo/agent.js'
+import { runChecks } from './checks.js'
+const $ = s => document.querySelector(s)
+const plot = $('#plot'), controls = $('#agent')
+let ui
+const chart = createChart(plot, {onInspect: () => ui?.refresh()})
+const t0 = Date.UTC(2026,11,13,0)
+let i = 0
+function next(){
+  const n = i++
+  const price = k => 133.34+3*Math.sin(k/15)+.52*Math.cos(k/4)+.7*Math.sin(k*1.81)+Math.sin(k*.22)+k*.027
+  const open = price(n), close = price(n+1)
+  return {time:t0+n*60000, open, close, low:Math.min(open,close)-.38, high:Math.max(open,close)+.62}
+}
+chart.setSeries('DEMO/USD', Array.from({length:600},next).filter(b=>b.time!==t0+555*60000))
+ui = mountAgent(chart,plot,controls)
+$('select').onchange = e => {
+  ui.destroy()
+  chart.setTimeframe(+e.target.value*60000)
+  ui = mountAgent(chart,plot,controls)
+}
+$('#reset').onclick = () => chart.live()
+$('#tick').onclick = () => chart.push(next())
+$('#verify').onclick = async () => {
+  $('#verify').disabled=true
+  try { $('output').textContent = (await runChecks(createChart, readView)) + ' checks passed · isolated fixture' }
+  catch (e) { $('output').textContent = 'Failed · ' + e.message }
+  finally { $('#verify').disabled=false }
+}
+addEventListener('pagehide', e=>{ if(!e.persisted){ ui.destroy(); chart.destroy() } })
+</script>
+</html>

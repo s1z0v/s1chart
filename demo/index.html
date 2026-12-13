@@ -1,0 +1,1983 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>S1 Chart · Trading Lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+    }
+    nav,
+    footer,
+    .periods,
+    .tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      gap: 3px;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #132d48;
+    }
+    .logo i {
+      width: 3px;
+      background: #e9f4ff;
+      height: 10px;
+    }
+    .logo i:nth-child(2) {
+      height: 19px;
+    }
+    .logo i:last-child {
+      height: 14px;
+      background: #49e0b9;
+    }
+    small,
+    footer {
+      color: #54697f;
+      font-size: 12px;
+    }
+    h1 {
+      margin: 0;
+    }
+    button {
+      font: 600 13px system-ui;
+      color: #465d76;
+      background: white;
+      border: 1px solid #d8e2ec;
+      border-radius: 8px;
+      padding: 9px 13px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #f2f6fa;
+    }
+    button[aria-pressed='true'] {
+      color: #fff;
+      background: #162e4b;
+      border-color: #162e4b;
+    }
+    #status {
+      font-size: 12px;
+      color: #955210;
+    }
+    #hint {
+      font-variant-numeric: tabular-nums;
+      min-height: 19px;
+      margin-bottom: 10px;
+      color: #5c7188;
+      font-size: 12px;
+    }
+    .tools {
+      justify-content: start;
+    }
+    .periods {
+      gap: 4px;
+    }
+    #edge {
+      color: #006b59;
+    }
+    .lens-title,
+    .lens-summary,
+    .lens-heading,
+    .lens-layout {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .lens-title {
+      justify-content: space-between;
+    }
+    .lens-heading {
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+    .lens-heading strong {
+      color: #174fa7;
+      font-size: 16px;
+      letter-spacing: -0.4px;
+    }
+    #range,
+    #values,
+    .extrema {
+      font-variant-numeric: tabular-nums;
+    }
+    #range {
+      font-size: 12px;
+      color: #506789;
+    }
+    #dismiss {
+      font-size: 19px;
+      line-height: 1;
+      padding: 6px 10px;
+    }
+    #detail {
+      width: 100%;
+      height: 124px;
+      display: block;
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+    .lens-layout {
+      gap: 24px;
+    }
+    .lens-summary {
+      flex: 0 0 245px;
+      align-items: stretch;
+      gap: 5px;
+      flex-direction: column;
+    }
+    .lens-summary b {
+      font-size: 16px;
+      letter-spacing: -0.4px;
+    }
+    #coverage {
+      font-size: 11px;
+      font-weight: 600;
+      color: #2858a4;
+      background: #e1edff;
+      border-radius: 10px;
+      padding: 3px 8px;
+    }
+    #coverage[data-partial='true'] {
+      background: #fff0d6;
+      color: #8c4f03;
+    }
+    .extrema {
+      display: grid;
+      grid-template-columns: 42px 1fr 54px;
+      font-size: 13px;
+      align-items: center;
+    }
+    .extrema span {
+      color: #54697f;
+    }
+    .extrema time {
+      text-align: right;
+    }
+    #values {
+      display: block;
+      font-size: 12px;
+      color: #425b78;
+      min-height: 18px;
+    }
+    .lens-chart {
+      flex: 1;
+      min-width: 0;
+    }
+    @media (max-width: 720px) {
+      .lens-layout {
+        display: block;
+      }
+      .lens-summary {
+        margin: 6px 0;
+      }
+      #lens {
+        padding: 10px;
+      }
+      #detail {
+        height: 105px;
+      }
+      #values {
+        font-size: 11px;
+      }
+      .lens-heading {
+        gap: 4px 9px;
+      }
+    }
+    #stage {
+      position: relative;
+      isolation: isolate;
+    }
+    #ink {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .analysis-head,
+    #counts,
+    #strip,
+    .match-nav {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .analysis-head {
+      justify-content: space-between;
+    }
+    #clear-tool {
+      font-size: 12px;
+      padding: 6px 12px;
+    }
+    .analysis-panel {
+      background: #f6f9fe;
+      border: 1px solid #dae5f2;
+      border-radius: 14px;
+      padding: 12px 15px;
+      margin: 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .analysis-panel strong {
+      font-size: 15px;
+      letter-spacing: -0.3px;
+    }
+    .analysis-panel button {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    #counts {
+      margin: 10px 0;
+    }
+    #counts span {
+      background: var(--light);
+      color: var(--color);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    #counts b {
+      margin-left: 6px;
+    }
+    #strip {
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      padding: 0 0 6px;
+      min-height: 38px;
+      scrollbar-width: thin;
+    }
+    #strip button {
+      white-space: nowrap;
+      border-left: 3px solid var(--color);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+    }
+    #strip button[aria-pressed='true'] {
+      background: var(--light);
+      color: var(--color);
+      border-color: var(--color);
+    }
+    #strip i {
+      color: var(--color);
+      font-style: normal;
+      font-weight: 800;
+    }
+    #episode,
+    #readout {
+      font-size: 12px;
+      color: #455b79;
+    }
+    #inside,
+    #future {
+      background: #184ece;
+      color: white;
+    }
+    #cards {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin: 10px 0;
+    }
+    #cards button {
+      background: white;
+      text-align: left;
+      border-radius: 11px;
+      color: #172e4d;
+      min-width: 0;
+    }
+    #cards button[aria-pressed='true'] {
+      box-shadow: 0 0 0 1px #245add;
+      border-color: #245add;
+    }
+    #cards b {
+      color: #174fa7;
+    }
+    #cards small {
+      font-size: 11px;
+    }
+    #cards canvas {
+      display: block;
+      width: 100%;
+      height: 68px;
+      margin-top: 5px;
+    }
+    #cards .analysis-head {
+      gap: 2px;
+    }
+    #cards time {
+      font-weight: 500;
+    }
+    #story .analysis-head:last-child {
+      min-height: 34px;
+    }
+    #hint {
+      line-height: 1.45;
+    }
+    @media (max-width: 720px) {
+      #counts {
+        gap: 4px;
+      }
+      #counts span {
+        padding: 4px 6px;
+        font-size: 11px;
+      }
+      #cards {
+        gap: 5px;
+      }
+      #cards button {
+        padding: 6px;
+        font-size: 11px;
+      }
+      #cards small {
+        font-size: 10px;
+      }
+      #cards canvas {
+        height: 46px;
+      }
+      .analysis-panel button {
+        min-height: 35px;
+      }
+      .analysis-head {
+        gap: 5px;
+      }
+      #hint {
+        font-size: 11px;
+      }
+    }
+    #navigation {
+      width: 352px;
+      border: 1px solid #dbe5f3;
+      border-radius: 14px;
+      padding: 0 16px;
+    }
+    #navigation > summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 15px 0 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    #navigation > summary::-webkit-details-marker { display: none }
+    #navigation > summary::after {
+      content: '';
+      width: 6px;
+      height: 6px;
+      margin: 3px 3px 0 4px;
+      border: solid #52657e;
+      border-width: 1.5px 1.5px 0 0;
+      transform: rotate(-45deg);
+    }
+    #performance-state {
+      margin-left: auto;
+      border-radius: 12px;
+      padding: 3px 8px;
+      font-size: 11px;
+      background: #eef2f7;
+      color: #52657e;
+    }
+    #performance-state.recommended {
+      color: #08735e;
+      background: #e2f6ef;
+    }
+    #profiles label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-top: var(--rule);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #profiles small { display: block; margin-top: 2px }
+    #profiles input {
+      appearance: none;
+      flex: none;
+      width: 36px;
+      height: 21px;
+      margin: 0;
+      border-radius: 12px;
+      background: #91a1b6;
+      cursor: pointer;
+    }
+    #profiles input:checked { background: #245bda }
+    #profiles input::before {
+      content: '';
+      display: block;
+      margin: 3px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: white;
+    }
+    #profiles input:checked::before { transform: translateX(15px) }
+    #profiles input:focus-visible, #navigation summary:focus-visible {
+      outline: 2px solid #345fe3;
+      outline-offset: 2px;
+    }
+    @media (forced-colors: active) {
+      #profiles input { appearance: auto }
+      #profiles input::before { display: none }
+    }
+    #motion-details { font-size: 12px; color: #52657e; padding-bottom: 12px }
+    #motion-details summary { cursor: pointer }
+    #motion-details div {
+      display: flex;
+      margin-top: 6px;
+      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+    }
+    .performance-actions {
+      border-top: var(--rule);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 0;
+    }
+    .performance-actions button { font-size: 12px; padding: 9px 10px }
+    #baseline { border-color: transparent }
+    #defaults { background: #eef4ff; border-color: #d8e5ff; color: #204caa }
+    #defaults:hover { background: #e2ecff }
+
+    #memory {
+      border: 1px solid #d4dfec;
+      border-radius: 14px;
+      margin-top: 14px;
+      background: #f8faff;
+      padding: 14px 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    #memory [hidden] {
+      display: none !important;
+    }
+    #memory .line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #memory .head {
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #memory button {
+      font-size: 12px;
+      padding: 8px 11px;
+    }
+    #memory button[aria-pressed='true'] {
+      color: white;
+      background: #254292;
+      border-color: #254292;
+    }
+    #memory select {
+      font: 600 12px system-ui;
+      color: #243c61;
+      background: white;
+      border: 1px solid #d2dce9;
+      border-radius: 7px;
+      padding: 7px;
+      max-width: 100%;
+    }
+    #memory #views {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      gap: 14px;
+      margin: 12px 0 0;
+    }
+    #memory .paper select {
+      min-width: 0;
+    }
+    #memory #views.single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    #memory .paper {
+      border: 1px solid #dbe3f1;
+      background: white;
+      padding: 12px 14px;
+      border-radius: 10px;
+      min-width: 0;
+    }
+    #memory canvas {
+      display: block;
+      width: 100%;
+      height: 160px;
+      margin: 6px 0;
+    }
+    #memory #fan {
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+    #match-when summary, #range {
+      cursor: pointer;
+      list-style: none;
+      border-radius: 4px;
+    }
+    #match-when summary::-webkit-details-marker, #range::-webkit-details-marker { display: none }
+    #memory #match-when summary {
+      justify-content: flex-start;
+      gap: 3px 10px;
+      min-height: 32px;
+      flex-wrap: wrap;
+    }
+    #match-when summary span::after, #range::after {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+      margin: 0 3px 3px 8px;
+    }
+    #match-when[open] summary span::after, #range-details[open] #range::after {
+      transform: rotate(225deg);
+      margin-bottom: 0;
+    }
+    #memory #cut { white-space: pre-line; padding: 6px 0; border-top: 1px solid #e4eaf5 }
+    #memory #endpoint { font-size: 12px }
+    #memory #views:not(.single) #match-when b { display: none }
+    #memory .legend {
+      font-size: 12px;
+      font-weight: 600;
+    }
+    #memory .legend b {
+      color: #097965;
+    }
+    #memory .legend span {
+      color: #6942b5;
+    }
+    #memory small {
+      display: block;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    #memory .metric {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    #memory #up {
+      color: #05745b;
+    }
+    #memory #down {
+      color: #c14844;
+    }
+    #memory #endpoint {
+      color: #6034b2;
+    }
+    @media (max-width: 840px) {
+      #memory #views {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #memory {
+        padding: 10px;
+      }
+      #memory .paper {
+        padding: 10px;
+      }
+      #memory button {
+        padding: 8px;
+      }
+      #memory .line {
+        gap: 6px;
+      }
+      #memory #actions {
+        gap: 4px;
+      }
+      #memory .metric {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 420px) {
+      #memory button {
+        font-size: 11px;
+        padding: 8px 6px;
+      }
+    }
+
+    /* The chart takes all remaining space. Only the active tool owns an inspector. */
+    [hidden] {
+      display: none !important;
+    }
+    body {
+      background: #fff;
+      overflow: hidden;
+      color: #142841;
+      font:
+        14px/1.42 -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        sans-serif;
+    }
+    main,
+    article {
+      margin: 0;
+      padding: 0;
+      max-width: none;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    article {
+      --rule: 1px solid #e2e8ef;
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: 60px minmax(0, 1fr) 38px;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'top top top' 'dock stage panel' 'bottom bottom bottom';
+    }
+    nav {
+      grid-area: top;
+      flex-wrap: nowrap;
+      padding: 0 16px;
+      justify-content: flex-start;
+      border-bottom: var(--rule);
+      gap: 22px;
+    }
+    .brand,
+    .pair,
+    .tools,
+    nav button,
+    footer button {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      white-space: nowrap;
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      font-size: 17px;
+      border-right: var(--rule);
+      padding-right: 22px;
+    }
+    .pair h1 {
+      font-size: 16px;
+      letter-spacing: -0.35px;
+    }
+    #price {
+      font:
+        600 14px ui-monospace,
+        monospace;
+      color: #0b816d;
+    }
+    .tools {
+      flex-wrap: nowrap;
+      gap: 4px;
+      margin-left: auto;
+    }
+    nav svg,
+    footer svg,
+    #mobile-tools svg,
+    #dock svg,
+    #catalog svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+    button {
+      transition:
+        background 0.12s,
+        color 0.12s;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #345fe3;
+      outline-offset: 1px;
+    }
+    .tools button,
+    footer button,
+    .periods button,
+    #close-panel {
+      border: none;
+      background: transparent;
+      justify-content: center;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 7px;
+    }
+    .tools button:hover,
+    footer button:hover,
+    #close-panel:hover,
+    .tools [aria-expanded='true'] {
+      background: #eef2f8;
+    }
+    #in,
+    #out,
+    #close-panel {
+      font: 20px system-ui;
+    }
+    .periods {
+      flex-wrap: nowrap;
+      gap: 0;
+      background: #eff3f7;
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .periods button {
+      height: 28px;
+      padding: 0 11px;
+      font-size: 12px;
+    }
+    .periods button[aria-pressed='true'] {
+      background: white;
+      color: #142841;
+      box-shadow: 0 1px 3px #182e4c25;
+    }
+    #edge {
+      border: 1px solid #cde8df;
+      background: #f0faf6;
+      margin: 0 9px 0 4px;
+      padding: 0 10px;
+      gap: 4px;
+    }
+    #dock {
+      grid-area: dock;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: auto;
+      gap: 5px;
+      padding: 12px 7px;
+      width: 76px;
+      border-right: var(--rule);
+      background: #f8fafc;
+      scrollbar-width: none;
+    }
+    #dock button {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 5px;
+      height: 55px;
+      width: 60px;
+      font-size: 11px;
+      font-weight: 550;
+      letter-spacing: -0.15px;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      color: #52657e;
+      border-radius: 11px;
+    }
+    #dock button:hover:not(:disabled) {
+      background: #edf1f6;
+      color: #1e3858;
+    }
+    #dock button[aria-pressed='true'] {
+      background: #e0eaff !important;
+      color: #1d51bb !important;
+      font-weight: 650;
+    }
+    #dock button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    #dock #kronos {
+      color: #7042be;
+    }
+    #dock #kronos[aria-pressed='true'] {
+      background: #eee8fc !important;
+      color: #6b37bb !important;
+    }
+    #dock svg {
+      width: 21px;
+      height: 21px;
+    }
+    .divider {
+      background: #e0e6ed;
+      width: 36px;
+      height: 1px;
+      margin: 4px;
+      flex: none;
+    }
+    #tip {
+      pointer-events: none;
+      position: fixed;
+      z-index: 8;
+      max-width: min(260px, 90vw);
+      background: #172b45;
+      color: #f6fbff;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px #20384720;
+      padding: 12px 14px;
+      font-size: 12px;
+    }
+    #tip b {
+      display: block;
+      color: white;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    #stage {
+      grid-area: stage;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    #stage #chart {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+    #projection {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #fff;
+      z-index: 2;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    #kronos-busy {
+      position: absolute;
+      z-index: 3;
+      top: clamp(8px, 3dvh, 24px);
+      /* Center over the plot, leaving the 72px price axis clear. */
+      left: calc(50% - 36px);
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100% - 84px);
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr);
+      column-gap: 12px;
+      align-items: center;
+      padding: 10px 15px;
+      background: #faf8ff;
+      color: #452284;
+      border: 1px solid #d6c6f6;
+      border-radius: 13px;
+      box-shadow: 0 4px 16px #341c691a;
+      font-size: 14px;
+      pointer-events: none;
+    }
+    #kronos-busy::before {
+      content: '';
+      grid-row: 1 / 3;
+      width: 17px;
+      height: 17px;
+      border: 3px solid #e2d8fa;
+      border-top-color: #6d41bc;
+      border-right-color: #6d41bc;
+      border-radius: 50%;
+      animation: kronos-spin 900ms linear infinite;
+    }
+    #kronos-busy small {
+      color: #62567d;
+      font-size: 12px;
+    }
+    @keyframes kronos-spin {
+      to { transform: rotate(1turn); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #kronos-busy::before { animation: none; }
+    }
+    @media (max-width: 420px), (max-height: 525px) {
+      #kronos-busy {
+        font-size: 13px;
+        padding: 8px 12px;
+        column-gap: 9px;
+      }
+    }
+    @media (max-width: 360px) {
+      #kronos-busy { padding-inline: 8px; column-gap: 6px; }
+      #kronos-busy small { font-size: 11px; }
+    }
+    footer {
+      grid-area: bottom;
+      border-top: var(--rule);
+      gap: 12px;
+      flex-wrap: nowrap;
+      margin: 0;
+      padding: 0 12px;
+      color: #60748b;
+    }
+    #hint {
+      margin: 0;
+      min-height: 0;
+      flex: 1;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    #feed,
+    #status {
+      white-space: nowrap;
+    }
+    #status {
+      background: transparent !important;
+      padding: 0;
+      font-weight: 600;
+    }
+    #status:before {
+      content: '';
+      display: inline-block;
+      vertical-align: 1px;
+      background: currentColor;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    #status[data-ok='true'] {
+      color: #08765d;
+    }
+    #navigation {
+      display: none;
+      position: fixed;
+      top: 54px;
+      right: 12px;
+      z-index: 6;
+      margin: 0;
+      max-height: 80dvh;
+      overflow: auto;
+      max-width: calc(100vw - 24px);
+      background: white;
+      box-shadow: 0 8px 40px #17305326;
+    }
+    #navigation[open] {
+      display: block;
+    }
+    #inspector {
+      grid-area: panel;
+      width: clamp(360px, 30vw, 448px);
+      border-left: var(--rule);
+      overflow: auto;
+      background: #f8fafc;
+      padding: 16px;
+      overscroll-behavior: contain;
+    }
+    #intro > div,
+    #catalog button,
+    .switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #tool-name {
+      font-size: 17px;
+      letter-spacing: -0.45px;
+    }
+    #run-state,
+    #probe,
+    #errors {
+      font-size: 13px;
+      color: #536682;
+      margin: 3px 0 14px;
+      line-height: 1.55;
+    }
+    #intro {
+      border-bottom: var(--rule);
+      margin-bottom: 14px;
+    }
+    #catalog button {
+      width: 100%;
+      gap: 14px;
+      text-align: left;
+      padding: 12px;
+      margin: 7px 0;
+    }
+    #catalog svg {
+      flex: none;
+      color: #3656b2;
+    }
+    #catalog b,
+    #catalog small {
+      display: block;
+    }
+    #catalog span {
+      flex: 1;
+    }
+    #catalog small {
+      font-weight: 400;
+      margin-top: 3px;
+      line-height: 1.45;
+    }
+    #inspector section {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-width: 0;
+    }
+    #inspector .lens-layout,
+    #inspector #cards,
+    #inspector #views {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    #inspector #cards canvas {
+      height: 48px;
+    }
+    #inspector .lens-title {
+      margin-bottom: 12px;
+    }
+    #inspector #strip {
+      max-width: 100%;
+    }
+    #inspector #memory .head {
+      gap: 8px;
+    }
+    #inspector #memory .paper {
+      padding: 10px;
+    }
+    #inspector #memory button {
+      font-size: 12px;
+      padding: 8px;
+    }
+    #inspector #past {
+      flex: 1;
+      max-width: calc(100% - 85px);
+    }
+    #inspector #actions {
+      gap: 4px;
+    }
+    #inspector #memory canvas {
+      height: clamp(110px, 19vh, 202px);
+    }
+
+    .switch {
+      gap: 5px;
+      margin: 0 0 12px;
+    }
+    .switch button {
+      flex: 1;
+    }
+    #forecast-body {
+      border-radius: 14px;
+      padding: 16px;
+      background: white;
+      border: var(--rule);
+      margin-bottom: 16px;
+    }
+    #target {
+      font-size: 23px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      color: #693cbd;
+      letter-spacing: -0.6px;
+    }
+    #ending {
+      font-size: 12px;
+      margin: 6px 0 12px;
+    }
+    #forecast-body button {
+      width: 100%;
+      margin: 6px 0;
+    }
+    #expand-paths {
+      background: #eee9ff;
+      color: #6234ae;
+      border-color: #e0d7fa;
+    }
+    #expand-paths[aria-pressed='true'] {
+      background: #673ab2;
+      color: white;
+    }
+    #errors:empty,
+    #probe:empty {
+      display: none;
+    }
+    #errors,
+    #probe {
+      font-size: 12px;
+      margin: 6px 0;
+    }
+    @media (max-width: 1050px) {
+      .brand {
+        font-size: 0;
+        padding-right: 0;
+        border: 0;
+        gap: 0;
+      }
+      nav {
+        gap: 14px;
+      }
+    }
+    @media (max-width: 820px) {
+      .brand,
+      #edge span,
+      #feed {
+        display: none;
+      }
+      nav {
+        padding: 0 8px;
+        gap: 9px;
+      }
+      #edge {
+        margin: 0;
+        padding: 0 5px;
+      }
+      #inspector {
+        width: 330px;
+        padding: 12px;
+      }
+      .tools {
+        gap: 1px;
+      }
+    }
+    @media (max-width: 700px), (max-height: 525px) {
+      /* The lens has its own title and close control. Keep the minutes first. */
+      #inspector:has(> #lens:not([hidden], .inactive)) #intro {
+        display: none;
+      }
+      #inspector #lens {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+        overflow-anchor: none;
+      }
+      #inspector #lens .lens-layout {
+        display: contents;
+      }
+      #lens .lens-chart {
+        grid-row: 1;
+      }
+      #inspector #lens .lens-title {
+        margin: 0;
+        padding: 4px 0;
+        border-block: var(--rule);
+        gap: 6px;
+      }
+      #inspector #lens .lens-heading strong {
+        display: inline;
+        font-size: 14px;
+      }
+      #lens .lens-heading {
+        gap: 4px 8px;
+      }
+      #lens .lens-summary {
+        margin: 0;
+        gap: 3px;
+      }
+      #lens #dismiss {
+        min-width: 36px;
+        min-height: 36px;
+      }
+      #lens #detail {
+        height: clamp(86px, 23dvh, 112px);
+      }
+      #lens #values {
+        text-align: center;
+        font-size: 11px;
+        margin-top: 3px;
+      }
+      article {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 50px minmax(0, 1fr) auto 34px auto;
+        grid-template-areas: 'top' 'stage' 'panel' 'bottom' 'dock';
+      }
+      #dock {
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-evenly;
+        gap: 0;
+        padding: 3px 0 max(3px, env(safe-area-inset-bottom));
+        border: 0;
+        border-top: var(--rule);
+      }
+      #dock button {
+        width: 23%;
+        height: 48px;
+        gap: 2px;
+        font-size: 10px;
+      }
+      .divider {
+        display: none;
+      }
+      #inspector {
+        width: 100%;
+        max-height: 43dvh;
+        border-left: none;
+        border-top: var(--rule);
+        padding: 8px 12px;
+      }
+      #intro {
+        margin-bottom: 7px;
+      }
+      #tool-name {
+        font-size: 15px;
+      }
+      #in,
+      #out,
+      #price {
+        display: none;
+      }
+      #navigation {
+        top: 48px;
+      }
+      #hint {
+        font-size: 11px;
+      }
+      footer {
+        padding: 0 6px;
+        gap: 5px;
+      }
+      #status {
+        font-size: 10px;
+      }
+      #fold {
+        font-size: 11px;
+        gap: 4px;
+      }
+      nav {
+        gap: 6px;
+        justify-content: space-between;
+      }
+      .pair h1 {
+        font-size: 13px;
+        letter-spacing: -0.5px;
+      }
+      .periods button {
+        padding: 0 6px;
+        min-width: 30px;
+      }
+      .tools {
+        margin-left: 0;
+      }
+      .tools button {
+        min-width: 31px;
+        padding: 0 5px;
+      }
+      #inspector #cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+      }
+      #inspector #cards button {
+        padding: 6px;
+      }
+      #inspector #cards time {
+        font-size: 10px;
+      }
+      #inspector #memory canvas {
+        height: 122px;
+      }
+      #tip {
+        display: none;
+      }
+    }
+    @media (max-height: 525px) {
+      article {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'top top' 'stage panel' 'stage panel' 'bottom bottom' 'dock dock';
+      }
+      #inspector {
+        width: 42vw;
+        max-height: none;
+        border-left: var(--rule);
+      }
+    }
+    @media (max-width: 360px) {
+      nav {
+        padding: 0 3px;
+        gap: 2px;
+      }
+      .tools button {
+        min-width: 29px;
+        padding: 0 4px;
+      }
+      .periods button {
+        padding: 0 4px;
+        min-width: 27px;
+      }
+      .pair h1 {
+        font-size: 12px;
+      }
+    }
+    :root.focus nav,
+    :root.focus #dock {
+      display: none;
+    }
+    :root.focus article {
+      grid-template-rows: 0 minmax(0, 1fr) 38px;
+      grid-template-areas: 'top top top' 'dock stage panel' 'bottom bottom bottom';
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    #inspector #story #strip {
+      max-width: 100%;
+    }
+    #inspector #story,
+    #inspector #matches {
+      min-width: 0;
+    }
+    #inspector #memory #views #fan-panel .metric {
+      flex-wrap: wrap;
+    }
+    #dock button[hidden] { display: none !important; }
+    .inactive {
+      display: none !important;
+    }
+    article:has(#projection:not([hidden])) #hint {
+      font-size: 0;
+    }
+    article:has(#projection:not([hidden])) #hint::after {
+      content: 'Kronos · Dashed line = forecast';
+      font-size: 12px;
+    }
+    #dock #pan.passive {
+      background: transparent !important;
+      color: #52657e !important;
+    }
+    #inspector .lens-heading strong,
+    #inspector #memory #views:not(.single) #shape-summary {
+      display: none;
+    }
+    #inspector #memory #views:not(.single) .paper:first-child {
+      padding: 0;
+      background: none;
+      border: 0;
+    }
+
+    #inspector #actions {
+      flex-wrap: nowrap;
+    }
+    #inspector #memory #actions button {
+      padding: 8px 7px;
+    }
+    @media (max-width: 700px) {
+      #inspector #memory #views {
+        margin-top: 6px;
+        gap: 5px;
+      }
+      #inspector #memory .head {
+        gap: 4px;
+      }
+      #inspector #memory #fan-panel {
+        padding: 6px;
+      }
+      #inspector #memory #fan {
+        height: 102px;
+      }
+      #inspector #memory #actions button {
+        padding: 7px 6px;
+        font-size: 11px;
+      }
+    }
+    #memory #asof {margin-top:0}
+    @media (max-width:700px) {
+      #inspector #memory #contour {height:clamp(76px,13dvh,116px)}
+    }
+    #inspector .lens-heading {
+      min-width: 0;
+    }
+    #inspector #memory {
+      min-height: 0 !important;
+    }
+    #chart canvas {
+      display: block;
+    }
+    @media (max-width: 700px) {
+      :root.focus article {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'stage' 'panel' 'bottom';
+        grid-template-rows: minmax(0, 1fr) auto 38px;
+      }
+    }
+    #sketch-span,#sketch-position {font-size:12px;color:#4e6481}
+    #sketch-options {margin:10px 0;gap:5px}
+    #sketch-options select,#inspector #matches button:not([data-match]) {border:1px solid #d5dfef;color:#274776;background:white;font-size:12px;padding:7px;min-height:34px;border-radius:7px}
+    #inspector #matches button:disabled {opacity:.46}
+    #inspector #matches #future {color:#204ac1;background:#e8efff}
+    #matches .card-foot {display:flex;align-items:center;justify-content:space-between;gap:2px;flex-wrap:wrap;font-size:12px;font-weight:650}
+    #cards .card-foot small {color:#2453c4}
+    #matches #readout {margin:10px 0;line-height:1.45}
+    #sketch-pages {border-bottom:1px solid #dce4f1;padding:0 0 10px;gap:3px}
+    #inspector #cards button {padding:8px 10px}
+    @media(max-width:700px) {
+      #inspector #cards button {padding:7px 5px;font-size:11px}
+      #inspector #cards {margin:6px 0}
+      #matches .card-foot {font-size:11px}
+      #inspector #cards canvas {height:37px}
+      #sketch-options {margin:6px 0}
+      #matches #readout {margin:6px 0}
+      #inspector #matches button:not([data-match]),#sketch-options select {padding:5px 6px;font-size:11px}
+      #sketch-pages {padding-bottom:6px}
+    }
+      #export-panel {border:var(--rule);border-radius:14px;background:white;padding:14px}
+    #export-panel button {background:#f6f8ff;color:#334878;border:1px solid #d4dff2;min-height:42px;border-radius:9px;font-size:13px;padding:9px 12px;font-weight:650}
+    #export-panel button:first-child, #export-panel button[hidden] + button {background:#5643c8;color:#fff;border-color:transparent}
+    #export-panel button:hover {filter:brightness(.96)}
+    #export-panel button:disabled {opacity:.48}
+    #export-panel [role=status] {color:#536882;margin-top:4px}
+    @media(max-width:600px){#export-panel{padding:10px}#export-panel button{padding:8px;font-size:12px}}
+    /* Shared, on-demand explanations. */
+    #intro > div, .settings-help {display:flex; align-items:center; gap:4px}
+    #intro {padding-bottom:7px; margin-bottom:12px}
+    #intro #close-panel {margin-left:auto}
+    #intro .info, #lens .info, #navigation .info {
+      width:34px; height:34px; min-width:34px; padding:6px; display:grid; place-items:center;
+      border:0; border-radius:50%; color:#617595; background:transparent
+    }
+    .info svg {width:20px; height:20px; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; fill:none}
+    :is(#intro,#lens,#navigation) .info:is(:hover,[aria-expanded=true]) {background:#eae7ff; color:#5b36bc}
+    #help-card {
+      position:fixed; z-index:20; width:min(334px,calc(100vw - 16px));
+      padding:15px 17px; border-radius:14px; background:#192d48; color:white;
+      line-height:1.46; font-size:13px; overflow:auto; overscroll-behavior:contain;
+      box-shadow:0 10px 30px #0c244832; scrollbar-width:thin
+    }
+    #help-card p {margin:3px 0 12px; color:#e5edfa}
+    #help-card p:last-child {margin-bottom:0}
+    #help-card {overflow-wrap:anywhere}
+    #navigation {overflow:auto; max-height:calc(100dvh - 68px)}
+    .settings-help {justify-content:space-between; font-size:13px}
+    #multi { display:flex; align-items:center; gap:6px; text-decoration:none; padding:5px 8px;
+      border-radius:8px; color:#344c72; font-size:12px; font-weight:600; white-space:nowrap }
+    #multi:hover { background:#e3e9ff }
+    #mobile-tools #multi { height:46px; gap:12px; padding:0 13px; font-size:14px; color:#465d76 }
+    #catalog button {min-height:64px; border:var(--rule); background:white; border-radius:12px}
+    #catalog button::after {content:'›'; font-size:21px; color:#67809f}
+    #catalog button:hover {border-color:#b9c7f9; background:#f4f7ff}
+    #catalog svg {background:#f0eeff; color:#5c3cb2; width:34px; height:34px; padding:7px; border-radius:10px}
+    #catalog small {font-size:12px; line-height:1.3; margin:1px 0 0}
+    #inspector:has(> #lens:not([hidden],.inactive)) #intro {display:none}
+    #inspector #lens .lens-heading strong {display:inline}
+    #inspector .lens-title {gap:3px}
+    .lens-heading {flex:1}
+    #explain:empty {display:none}
+    .switch {border-radius:10px; background:#e9edf5; padding:3px; gap:2px}
+    .switch button {border:0; background:transparent; color:#485d7c; font-size:13px; padding:7px 4px; min-height:36px; border-radius:8px}
+    .switch button[aria-pressed=true] {background:white; color:#522bb5; box-shadow:0 1px 4px #12244020}
+    .switch button:hover {color:#5324af}
+    #pattern-tabs button {font-size:12px; white-space:nowrap; flex:1 1 auto; padding:7px 5px}
+    #inspector:has(#matches:not([hidden])) #draw-prompt {display:none}
+    #draw-prompt {font-size:13px; color:#526683; margin:10px 0}
+    #memory #views {margin-top:8px}
+    #inspector #past {max-width:none; flex:1; width:0}
+    #inspector #memory #actions button, #source {font-size:12px; padding:7px 9px}
+    #memory #actions button[aria-pressed=true] {background:#eee9ff; color:#5732ad; border-color:#d9d0f7}
+    #memory #endpoint {font-size:13px}
+    #forecast-body {padding:14px; margin-bottom:0}
+    #forecast-body #horizon {font-size:12px; color:#4b6081}
+    #forecast-body #target {font-size:24px; line-height:1.3}
+    #ending {margin:8px 0}
+    #run-state {font-size:12px; margin:2px 0 9px}
+    #forecast-body button {margin:4px 0}
+    #story-title {font-size:14px}
+    @media(max-width:700px), (max-height:525px) {
+      #intro {margin-bottom:7px; padding-bottom:3px}
+      #catalog button {padding:7px 10px; min-height:52px; gap:9px; margin:5px 0}
+      #catalog small {font-size:11px}
+      .switch {margin-bottom:6px}
+      .switch button {font-size:12px; min-height:33px}
+      #pattern-tabs button {font-size:11px; padding:5px 3px; white-space:normal}
+      #forecast-body {padding:9px 11px}
+      #forecast-body #target {font-size:21px}
+      #run-state {margin:0 0 5px}
+      #forecast-body button {font-size:12px; padding:7px 8px}
+      #ending {margin:5px 0}
+      #lens .lens-heading {gap:3px 6px}
+      #lens #dismiss {min-width:32px}
+      #inspector #memory #actions button {font-size:11px; padding:6px}
+      #memory #asof {font-size:12px}
+      #help-card {font-size:12px; padding:12px 14px}
+    }
+    .price-pair {display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap}
+    .price-pair > div {flex:1; min-width:max-content}
+    .price-pair small {display:block; font-size:12px; color:#536681; font-weight:500}
+    .price-pair strong {display:block; margin-top:3px; font-size:18px; letter-spacing:-.5px; font-variant-numeric:tabular-nums}
+    #forecast-body .price-pair:has(#observed:not([hidden])) #target {font-size:18px; line-height:1.42; font-weight:700}
+    #forecast-body #observed {margin:0; color:#162d4d}
+    #forecast-body #ending {display:flex; gap:6px; margin:12px 0 8px; font-weight:600}
+    #ending span {flex:1; text-align:center; border-radius:6px; padding:5px 0}
+    #rise-count {color:#006650; background:#def7ed}
+    #same-count {color:#465873; background:#eef2f7}
+    #fall-count {color:#b3343c; background:#ffeaed}
+    #forecast-body button {min-height:36px}
+    #memory #views:not(.single) .paper:first-child {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 6px}
+    #views:not(.single) .paper:first-child > .head {grid-column:1/-1}
+    #views:not(.single) #match-when[open] {grid-column:1/-1}
+    #views:not(.single) #endpoint {text-align:right; font-size:12px}
+    #memory #views:not(.single) #fan {margin-top:0}
+    @media (max-width:700px) and (min-height:526px) {
+      #inspector:has(#memory:not([hidden],.inactive)), #inspector:has(#prediction:not([hidden],.inactive)) {
+        max-height:min(58dvh,calc(100dvh - 267px))
+      }
+      #inspector #memory #fan {height:clamp(78px,calc(50dvh - 224px),146px)}
+      #inspector #memory #contour {height:clamp(78px,calc(50dvh - 219px),126px)}
+      #inspector #memory .paper {padding:7px 9px}
+      #inspector #memory #fan-panel {padding:5px 8px}
+      #inspector #memory #match-when summary {min-height:24px}
+      #inspector #memory #views {margin-top:5px}
+      #forecast-body #ending {margin:7px 0 5px}
+      #forecast-body:has(#freeze:not([hidden])) {display:grid; grid-template-columns:1fr 1fr; column-gap:5px}
+      #forecast-body > :is(.price-pair,#ending,#probe) {grid-column:1/-1}
+      #forecast-body #probe {grid-row:4}
+      #forecast-body button {margin-bottom:0}
+    }
+    @media (max-width:360px), (max-height:525px) {
+      .price-pair {gap:6px}
+      .price-pair strong, #forecast-body .price-pair:has(#observed:not([hidden])) #target {font-size:15px}
+      #inspector #memory #match-when summary, #views:not(.single) #endpoint {font-size:11px}
+    }
+    /* A short landscape inspector should open on the chart, then the controls. */
+    @media (max-height:525px) {
+      #inspector:has(#pattern-tabs:not([hidden])) {padding:4px 8px}
+      #inspector #intro {padding-bottom:1px; margin-bottom:4px}
+      #inspector #pattern-tabs {margin-bottom:3px}
+      #inspector #pattern-tabs button {min-height:30px; padding:3px; font-size:11px}
+      #inspector #memory {display:flex; flex-direction:column; gap:6px}
+      #inspector #memory #views {order:-1; margin:0; gap:5px}
+      #inspector #memory #views.single .paper {display:flex; flex-direction:column}
+      #inspector #memory #views.single .head {order:1; margin-top:4px}
+      #inspector #memory #fan-panel {grid-row:1}
+      #inspector #memory .paper {padding:4px 6px}
+      #inspector #memory #fan, #inspector #memory #contour {
+        margin:0; height:clamp(68px,calc(100dvh - 258px),120px)
+      }
+      #memory #views:not(.single) .paper:first-child {grid-template-columns:minmax(0,1fr)}
+      #memory #views:not(.single) #endpoint {text-align:left}
+      #inspector #memory #match-when summary {min-height:24px; font-size:11px}
+      #memory .metric {font-size:11px; gap:5px}
+      #memory #past {font-size:11px; padding:6px 2px}
+      #inspector #memory #source {font-size:11px; padding:6px 5px}
+      #inspector #memory .head {gap:4px}
+    }
+    @media (max-height:350px) {
+      #inspector #pattern-tabs button {font-size:10px}
+      #inspector #memory #fan, #inspector #memory #contour {height:70px}
+      #inspector #tool-name {font-size:14px}
+    }
+    @media (max-width:360px) {
+      article:has(#projection:not([hidden])) #hint::after {content:'Dashed = forecast'}
+    }
+    #copy-group {
+      display: flex;
+      align-items: center;
+      position: relative;
+      color: #493ca1;
+      background: #f5f3ff;
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 1px #ded9fa;
+      margin-right: 5px;
+    }
+    #copy-group button { color: inherit; height: 34px }
+    #copy-view { border-radius: 8px 0 0 8px; gap: 5px; padding: 0 10px }
+    #agent { border-radius: 0 8px 8px 0; padding: 0; min-width: 28px; box-shadow: inset 1px 0 #ded9fa }
+    #agent svg { width: 16px }
+    #agent[aria-expanded=true] svg { transform: rotate(180deg) }
+    #copy-group button:hover, #agent[aria-expanded=true] { background: #e7e2fe }
+    #copy-status:not(:empty) {
+      position: absolute; z-index: 15; top: calc(100% + 6px); right: 0;
+      width: max-content; max-width: min(260px, 63vw); white-space: normal;
+      padding: 9px 13px; border-radius: 9px; color: white; background: #162e4b;
+      font-size: 13px; line-height: 1.4; pointer-events: none;
+    }
+    @media (max-width: 960px) {
+      #copy-view span { display: none }
+      #copy-view { padding: 0 6px }
+      #copy-group { margin-right: 0 }
+    }
+    #dock .search-word, #mobile-tools .short-name { display: none }
+    #mobile-tools {
+      position: fixed; inset: auto 10px calc(60px + env(safe-area-inset-bottom)) auto;
+      color: #162e4b; border: 1px solid #dbe4f0; border-radius: 16px;
+      width: min(260px, calc(100vw - 20px)); padding: 7px; margin: 0;
+      max-height: calc(100dvh - 80px); overflow: auto;
+      box-shadow: 0 8px 30px #152a4926;
+    }
+    #mobile-tools > button, #mobile-tools #copy-view {
+      display: flex; align-items: center; gap: 12px; width: 100%; border: none;
+      padding: 0 13px; height: 46px; font-size: 14px; text-align: left;
+    }
+    #mobile-tools #copy-view { background: transparent }
+    #mobile-tools #copy-view span { display: inline }
+    #mobile-tools #agent { height: 46px; min-width: 46px; border: none; background: transparent }
+    #mobile-tools #copy-status:not(:empty) { top: auto; bottom: 100%; right: 0; max-width: 100% }
+    #mobile-tools svg { flex-shrink: 0 }
+    #fan-panel { grid-row: 1 }
+    #rise-title { display: block; font-size: 14px; letter-spacing: -.25px }
+    .rates {
+      display: grid; grid-template-columns: auto minmax(28px, 1fr) auto;
+      align-items: center; gap: 7px 10px; margin: 10px 0;
+      font-size: 12px; font-variant-numeric: tabular-nums; color: #435873;
+    }
+    .rates > i { background: #e9eef6; height: 9px; border-radius: 5px; position: relative }
+    .rates > i::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: 50%; border-left: 1px solid #23345255 }
+    .rates i i { display: block; height: 100%; border-radius: inherit; background: #8296b5 }
+    .rates b { text-align: right }
+    #match-bar { background: #6942c6 }
+    #match-rate { color: #5d33b9 }
+    #paths { margin-top: 8px; border-top: var(--rule) }
+    #paths summary { cursor: pointer; padding: 9px 0 2px; color: #4e39ab; font-size: 13px; font-weight: 600 }
+    #paths[open] summary { margin-bottom: 6px }
+    #inspector #memory #paths #fan { height: clamp(116px, 19dvh, 200px) }
+    @media (max-width:700px), (max-height:525px) {
+      #rise-title { font-size: 13px }
+      .rates { margin: 5px 0; gap: 4px 7px }
+      #paths { margin-top: 4px }
+      #paths summary { padding: 6px 0 2px; font-size: 12px }
+    }
+    @media (max-height:525px) {
+      #rise-title {font-size: 12px}
+      .rates {font-size: 11px}
+      #inspector #memory #paths #fan {height: 98px}
+    }
+    @media (max-width:700px) and (max-height:640px) and (min-height:526px) {
+      #inspector:has(#views:not([hidden],.single)) { max-height: min(62dvh, calc(100dvh - 242px)) }
+    }
+  </style>
+  <main>
+    <article>
+      <nav aria-label="Market and view">
+        <div class="brand">
+          <div class="logo"><i></i><i></i><i></i></div>
+          S1 Chart
+        </div>
+        <div class="pair">
+          <h1>TEST / USD</h1>
+          <output id="price"></output>
+        </div>
+        <div class="periods" aria-label="Candle duration">
+          <button data-min="1" aria-pressed="true">1m</button>
+          <button data-min="5" aria-pressed="false">5m</button>
+          <button data-min="15" aria-pressed="false">15m</button>
+        </div>
+        <div class="tools">
+          <button id="out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button id="in" aria-label="Zoom in" title="Zoom in">+</button>
+          <button id="edge" title="Follow the latest candle" aria-label="Go live">
+            <svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m12-13v14" /></svg><span>Go live</span>
+          </button>
+          <div id="copy-group" hidden>
+            <button id="copy-view" aria-label="Copy view" title="Copy visible candles as JSON">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8" y="8" width="12" height="13" rx="2"/>
+                <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/>
+              </svg><span>Copy view</span>
+            </button>
+            <button id="agent" aria-expanded="false" aria-controls="inspector"
+              aria-label="Copy options" data-title="Copy options" title="Select a range or save JSON">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="copy-status" role="status" aria-atomic="true"></div>
+          </div>
+          <button id="guide" title="Tool guide" aria-label="Tool guide" aria-expanded="false">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3v.2" />
+            </svg>
+          </button>
+          <button
+            id="settings"
+            aria-label="Chart performance"
+            aria-controls="navigation"
+            title="Chart performance"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+              <circle cx="8.5" cy="7" r="2.5" />
+              <circle cx="15.5" cy="17" r="2.5" />
+            </svg>
+          </button>
+          <button id="full" aria-label="Full screen" title="Full screen" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" /></svg>
+          </button>
+        </div>
+      </nav>
+      <div id="dock" role="toolbar" aria-label="Chart tools">
+        <button
+          id="pan"
+          aria-pressed="true"
+          data-title="Explore"
+          data-tip="Drag to pan. Scroll or pinch to zoom. Tap a candle to inspect its prices."
+        >
+          <svg viewBox="0 0 24 24"><path d="M5 3 20 13l-7 .5-3.4 6.8Z" /></svg>Explore
+        </button>
+        <button
+          id="example"
+          aria-pressed="false"
+          data-title="Candle X-Ray"
+          data-tip="Open a 5m or 15m candle. Tap its minute bars to see which extreme came first."
+          disabled
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M9 7v10m6-11v10" />
+            <path fill="currentColor" d="M8 10h2v4H8zm6-2h2v5h-2z" /></svg
+          >X-Ray
+        </button>
+        <button
+          id="kronos"
+          aria-pressed="false"
+          data-title="Kronos forecast"
+          data-tip="Forecast the next 12 candles or test the model on past prices."
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="m10 4 2.1 6.6L18 13l-5.9 2.2L10 22l-2.3-6.8L2 13l5.7-2.4ZM19 2v6m-3-3h6"
+            /></svg
+          >Kronos
+        </button>
+        <button id="patterns" hidden aria-pressed="false" data-title="Pattern Search"
+          data-tip="Find similar moves and see what happened next.">
+          <svg viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="7.5"/><path d="m16 16 5 5M5 11l3-3 3 4 4-5"/>
+          </svg><span>Pattern<span class="short-name">s</span><span class="search-word"> Search</span></span>
+        </button>
+        <button id="level" aria-pressed="false" disabled data-title="Level Story"
+          data-tip="Drag the line to a price. Tap a marker to inspect a bounce, break or retest.">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 12h7m6 0h7M6 8v8m12-8v8" />
+            <circle cx="12" cy="12" r="3" /></svg>Level Story
+        </button>
+        <button hidden
+          id="draw"
+          aria-pressed="false"
+          disabled
+          data-title="Draw to Search"
+          data-tip="Sketch left to right. View a match to see the next 8 closed bars. The percentage change starts at the last matched close."
+        >
+          <svg viewBox="0 0 24 24"><path d="M3 18c3-8 4-10 6-6s3 5 6-1l4-6m-4 1 5-2 .5 5" /></svg
+          >Draw
+        </button>
+        <button hidden
+          id="dejavu"
+          aria-pressed="false"
+          data-title="Market Déjà Vu"
+          data-tip="Compare the last 32 closed candles with a historical match. Reveal the eight closes that followed."
+        >
+          <svg viewBox="0 0 24 24"><path d="M4 9a8.5 8.5 0 1 1 1 8M3 4v6h6m3-3v5l3 2" /></svg>Déjà
+          Vu
+        </button>
+        <button hidden
+          id="futures"
+          aria-pressed="false"
+          data-title="Parallel Futures"
+          data-tip="Follow the paths after similar moves. Tap a line to see its date and open the source candles."
+        >
+          <svg viewBox="0 0 24 24"><path d="M3 12h5c5 0 6-8 13-8M8 12c5 0 6 8 13 8M8 12h13" /></svg
+          >Futures
+        </button>
+        <button id="more" hidden popovertarget="mobile-tools" data-title="More tools"
+          data-tip="Open additional chart tools.">
+          <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More tools
+        </button>
+      </div>
+      <div id="mobile-tools" popover="auto" role="group" aria-label="More tools"></div>
+      <div id="stage">
+        <div id="chart"></div>
+        <canvas id="ink" aria-hidden="true"></canvas>
+        <canvas
+          id="projection"
+          hidden
+          aria-label="Kronos median and scenarios over candles"
+        ></canvas>
+        <!-- The inspector's live region announces the same operation. -->
+        <aside id="kronos-busy" hidden aria-hidden="true">
+          <strong></strong><small></small>
+        </aside>
+      </div>
+      <div id="inspector" hidden>
+        <div id="intro">
+          <div>
+            <b id="tool-name"></b><button type="button" class="info" data-info="tool" aria-controls="help-card" aria-expanded="false" aria-label="How this works"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg></button><button id="close-panel" aria-label="Close tool">×</button>
+          </div>
+
+        </div>
+        <div id="catalog" hidden></div>
+        <div id="pattern-tabs" class="switch" role="group" aria-label="Pattern search mode" hidden>
+          <button id="compare" title="Find past moves like the latest 32 candles">Similar moves</button>
+          <button id="parallel" title="Compare price changes after similar moves">What followed</button>
+          <button id="sketch-tab" title="Draw a shape to find it in past prices">Draw shape</button>
+        </div>
+        <p id="draw-prompt" hidden>Draw on the chart from left to right.</p>
+        <section id="export-panel" hidden aria-label="Export candles"></section>
+        <section id="prediction" hidden>
+          <div class="switch">
+            <button id="now" aria-pressed="true" title="Calculate from the latest closed candle">Live forecast</button
+            ><button id="replay" aria-pressed="false" title="Compare a past forecast with actual prices">Test on history</button>
+          </div>
+          <p id="run-state" role="status"></p>
+          <div id="forecast-body" hidden>
+            <div class="price-pair">
+              <div><small id="horizon"></small><strong id="target"></strong></div>
+              <div id="observed" hidden><small id="actual-label"></small><strong id="actual-price"></strong></div>
+            </div>
+            <div id="ending" aria-label="Scenario counts">
+              <span id="rise-count"></span><span id="same-count"></span><span id="fall-count"></span>
+            </div>
+            <button id="expand-paths" aria-pressed="false">Show 24 scenarios</button>
+            <p id="probe" aria-live="polite"></p>
+            <button id="freeze">Track live prices</button>
+            <p id="errors" hidden></p>
+          </div>
+          <button id="retry" hidden>Try again</button>
+        </section>
+        <section id="story" class="analysis-panel" hidden>
+          <div class="analysis-head">
+            <strong id="story-title"></strong><small id="rule" hidden></small>
+          </div>
+          <div id="counts"></div>
+          <div id="strip"></div>
+          <div class="analysis-head">
+            <span id="episode"></span><button id="inside" hidden>Open in X-Ray</button>
+          </div>
+        </section>
+        <section id="matches" class="analysis-panel" hidden>
+          <div class="analysis-head">
+            <strong id="match-title" aria-live="polite"></strong><span id="sketch-span"></span>
+          </div>
+          <div class="match-nav" id="sketch-options">
+            <select id="sketch-sort" aria-label="Order matches"><option value="recent">Newest first</option><option value="score">Best match first</option></select>
+            <select id="sketch-filter" aria-label="Minimum similarity"><option value="75">75%+ similar</option><option value="80" selected>80%+ similar</option><option value="85">85%+ similar</option><option value="90">90%+ similar</option></select>
+            <button id="sketch-refresh" hidden>Refresh</button>
+          </div>
+          <div id="cards"></div>
+          <div class="analysis-head" id="sketch-pages">
+            <button id="sketch-prev">← Previous</button><span id="sketch-position"></span><button id="sketch-next">Next 3 →</button>
+          </div>
+          <div id="readout" aria-live="polite"></div>
+          <div class="match-nav"><button id="future" hidden>Hide outcome</button><button id="undo" hidden>Back to chart</button><button id="redraw">Draw again</button></div>
+        </section>
+        <section id="lens" aria-label="Candle X-Ray" hidden>
+          <div class="lens-title">
+            <div class="lens-heading">
+              <strong>Candle X-Ray</strong><span id="coverage"></span><details id="range-details"><summary id="range"></summary><small id="range-times"></small></details>
+            </div>
+            <button type="button" class="info" data-info="example" aria-controls="help-card" aria-expanded="false" aria-label="About Candle X-Ray"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg></button>
+            <button id="dismiss" aria-label="Close Candle X-Ray">×</button>
+          </div>
+          <div class="lens-layout">
+            <div class="lens-summary">
+              <b id="order" role="status"></b>
+              <div class="extrema">
+                <span>High</span><strong id="high"></strong><time id="high-t"></time>
+              </div>
+              <div class="extrema">
+                <span>Low</span><strong id="low"></strong><time id="low-t"></time>
+              </div>
+              <small id="explain"></small>
+            </div>
+            <div class="lens-chart">
+              <canvas id="detail" aria-label="One-minute candles"></canvas
+              ><output id="values"></output>
+            </div>
+          </div>
+        </section>
+
+        <section id="memory" aria-label="Historical analogs" hidden>
+          <div class="line head">
+            <small id="asof" role="status">Looking for complete windows</small>
+            <div id="actions" class="line" hidden>
+              <button id="reveal">Show next 8 candles</button>
+            </div>
+            <button id="back-source" hidden>← Back to analysis</button>
+          </div>
+          <div id="views" hidden>
+            <div class="paper">
+              <div class="line head">
+                <select id="past" aria-label="Time since match start and shape similarity"></select
+                ><button id="source">View chart ↗</button>
+              </div>
+              <div id="shape-summary">
+                <canvas
+                  id="contour"
+                  aria-label="Normalized shapes of the last 32 closed bars and the historical match"
+                ></canvas>
+              </div>
+              <details id="match-when">
+                <summary class="line legend">
+                  <b>● Last 32 candles</b><span>● Past · <time id="match-date"></time></span>
+                </summary>
+                <small id="cut"></small>
+              </details>
+              <strong id="endpoint"></strong>
+            </div>
+            <div id="fan-panel" class="paper">
+              <strong id="rise-title"></strong>
+              <div class="rates">
+                <span>Similar moves</span><i aria-hidden="true"><i id="match-bar"></i></i><b id="match-rate"></b>
+                <span>All periods</span><i aria-hidden="true"><i id="base-bar"></i></i><b id="base-rate"></b>
+              </div>
+              <div class="metric">
+                <span id="up"></span><span id="down"></span><span id="flat"></span>
+              </div>
+              <details id="paths">
+                <summary>Explore price paths</summary>
+                <canvas id="fan" aria-label="Observed price changes after similar moves"></canvas>
+                <small>Tap a line to select a past match.</small>
+              </details>
+              <small id="ordinary" hidden></small>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <button id="fold" aria-expanded="true" aria-controls="dock" title="Toggle tool dock">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M9 5v14" /></svg
+          >Tools
+        </button>
+        <a id="multi" href="/examples/multi-chart.html" target="_blank" rel="noopener" title="Open up to four simulated charts">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16M12 12h9"/></svg>
+          Multi-chart ↗
+        </a>
+        <div id="hint">Hover or tap to inspect a candle</div>
+        <button id="clear-tool" hidden>Exit</button>
+        <button id="leave" hidden>Exit full screen</button><small id="feed">Simulated WebSocket</small>
+        <span id="status" role="status">Connecting</span>
+      </footer>
+      <div id="tip" role="tooltip" hidden></div>
+      <aside id="help-card" aria-label="Tool information" hidden></aside>
+      <details id="navigation">
+        <summary>
+          <span>Chart performance</span>
+          <span id="performance-state" class="recommended" aria-live="polite">Recommended</span>
+          <span id="profile" hidden></span>
+        </summary>
+        <div class="settings-help"><b>Rendering</b><button type="button" class="info" data-info="settings" aria-controls="help-card" aria-expanded="false" aria-label="About chart performance"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg></button></div>
+        <div id="profiles">
+          <label>
+            <span><b>Reuse chart background</b></span>
+            <input type="checkbox" role="switch" id="reuseHistory" checked />
+          </label>
+          <label>
+            <span><b>Faster scrolling on long charts</b></span>
+            <input type="checkbox" role="switch" id="blockCache" checked />
+          </label>
+          <label>
+            <span><b>Predict drag motion (beta)</b></span>
+            <input type="checkbox" role="switch" id="predictiveNavigation" />
+          </label>
+        </div>
+        <details id="motion-details" hidden>
+          <summary>Motion details</summary>
+          <div><span>Shift <span id="movement">0.0 px</span></span><span id="peak">Peak 0.0 px</span></div>
+        </details>
+        <div class="performance-actions">
+          <button id="baseline">Turn all off</button>
+          <button id="defaults">Restore defaults</button>
+        </div>
+      </details>
+    </article>
+  </main>
+  <script type="module" src="/demo/app.js" data-extensions="xray level draw dejavu futures kronos agent"></script>
+</html>

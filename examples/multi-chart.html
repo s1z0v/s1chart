@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Multi-chart | S1 Chart</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #142b48;
+      background: #f5f8fc;
+      font:
+        14px/1.4 system-ui,
+        sans-serif;
+    }
+    main {
+      margin: auto;
+      max-width: 1760px;
+      padding: clamp(10px, 2vw, 30px);
+    }
+    header,
+    .row,
+    .controls,
+    .identity,
+    .actions,
+    .empty {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: clamp(19px, 2vw, 26px);
+      margin: 0;
+      letter-spacing: -0.04em;
+    }
+    small {
+      font-size: 12px;
+      color: #57708c;
+    }
+    .logo {
+      background: #182e4a;
+      padding: 6px 9px;
+      color: white;
+      font-size: 16px;
+      font-weight: 750;
+      border-radius: 10px;
+    }
+    button,
+    select {
+      font: 600 13px system-ui;
+      cursor: pointer;
+      border: 1px solid #d8e2ee;
+      border-radius: 9px;
+      background: white;
+      color: #324d70;
+      min-height: 36px;
+      padding: 6px 11px;
+    }
+    button:hover,
+    select:hover {
+      background: #f1f5fc;
+      border-color: #b9c9e1;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #7870e8;
+    }
+    button:disabled,
+    select:disabled {
+      cursor: default;
+      opacity: 0.48;
+    }
+    .primary {
+      background: #213b63;
+      color: white;
+      border-color: transparent;
+    }
+    .primary:hover {
+      background: #34557f;
+    }
+    #panels {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    section {
+      border: 1px solid #dae3ef;
+      border-radius: 16px;
+      background: white;
+      padding: 14px;
+      min-width: 0;
+      box-shadow: 0 4px 16px #17396806;
+    }
+    .identity {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.35px;
+    }
+    .price {
+      font-variant-numeric: tabular-nums;
+      color: #425a78;
+    }
+    .state {
+      font-size: 12px;
+      font-weight: 600;
+      color: #966000;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .state::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .state[data-state='streaming'] {
+      color: #077661;
+    }
+    .state[data-state='closed'] {
+      color: #687c95;
+    }
+    .plot,
+    .empty {
+      margin: 10px 0;
+      height: clamp(236px, calc(100dvh - 270px), 670px);
+    }
+    #panels:has(section:nth-child(3)) :is(.plot, .empty) {
+      height: clamp(160px, calc(50dvh - 199px), 420px);
+    }
+    .empty {
+      border-radius: 9px;
+      background: #f6f8fc;
+      justify-content: center;
+      color: #526987;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .controls {
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .controls button {
+      min-width: 36px;
+    }
+    .controls .toggle {
+      margin-left: auto;
+      color: #ac3e45;
+    }
+    .controls .toggle.recreate {
+      background: #eaf0ff;
+      color: #264fa7;
+      border-color: #cfddff;
+    }
+    .caption {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: center;
+      padding: 10px 0 2px;
+      font-size: 12px;
+      color: #526784;
+    }
+    #count {
+      color: #46617c;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    @media (max-width: 940px) {
+      .controls {
+        gap: 4px;
+      }
+      .controls button,
+      select {
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      section {
+        padding: 10px;
+      }
+    }
+    @media (max-width: 760px) {
+      #panels {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+      }
+      header {
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .actions {
+        margin-left: auto;
+      }
+      .plot,
+      .empty,
+      #panels:has(section:nth-child(3)) :is(.plot, .empty) {
+        height: clamp(151px, calc(50dvh - 186px), 300px);
+      }
+      .controls {
+        gap: 5px;
+      }
+      .identity {
+        font-size: 14px;
+      }
+      .controls button {
+        min-width: 30px;
+      }
+    }
+    @media (max-width: 390px) {
+      .controls button,
+      select {
+        padding: 5px;
+        font-size: 11px;
+      }
+      .caption {
+        font-size: 11px;
+      }
+      .controls {
+        gap: 3px;
+      }
+      .controls button {
+        min-width: 26px;
+        padding: 4px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="identity">
+        <span class="logo">S1</span>
+        <div>
+          <h1>Multi-chart</h1>
+          <small>Simulated prices · Separate WebSockets</small>
+        </div>
+      </div>
+      <div class="actions">
+        <span id="count" role="status"></span> <button id="close-all">Destroy all</button
+        ><button id="add" class="primary">+ Add chart</button>
+      </div>
+    </header>
+    <div id="panels"></div>
+    <template>
+      <section>
+        <div class="row">
+          <div class="identity"><b></b><span class="price"></span></div>
+          <span class="state"></span>
+        </div>
+        <div class="plot"></div>
+        <div class="empty" hidden>Chart destroyed · Socket closed</div>
+        <div class="controls">
+          <select aria-label="Candle duration">
+            <option value="1">1m</option>
+            <option value="5">5m</option>
+            <option value="15">15m</option>
+          </select>
+          <button data-op="out" aria-label="Zoom out">−</button>
+          <button data-op="in" aria-label="Zoom in">+</button>
+          <button data-op="live">Go live</button>
+          <button data-op="pause">Pause</button>
+          <button class="toggle" data-op="toggle">Destroy</button>
+        </div>
+        <div class="caption"><span class="view"></span><span class="range"></span></div>
+      </section>
+    </template>
+  </main>
+  <script type="module">
+    import { createChart } from '../index.js'
+
+    const panels = document.querySelector('#panels')
+    const add = document.querySelector('#add')
+    const closeAll = document.querySelector('#close-all')
+    const instances = new Map()
+    const socket = location.protocol === 'https:' ? 'wss://' : 'ws://'
+    const life = new AbortController()
+    const options = { signal: life.signal }
+    function count() {
+      const n = instances.size
+      document.querySelector('#count').textContent = n + ' active'
+      closeAll.disabled = !n
+      add.disabled = panels.childElementCount >= 4
+    }
+    function state(panel, status) {
+      const label = panel.querySelector('.state')
+      label.dataset.state = status
+      label.textContent = {
+        streaming: 'Connected',
+        connecting: 'Connecting',
+        reconnecting: 'Reconnecting',
+        closed: 'Closed',
+        paused: 'Paused',
+        invalid: 'Invalid data',
+      }[status]
+    }
+    function connected(panel, connect) {
+      const chart = instances.get(panel)
+      if (connect) chart.connect(socket + location.host + '/feed/' + panel.id)
+      else {
+        chart.disconnect()
+        state(panel, 'paused')
+      }
+      panel.querySelector('[data-op=pause]').textContent = connect ? 'Pause' : 'Resume'
+    }
+    function controls(panel, active) {
+      panel.querySelector('.plot').hidden = !active
+      panel.querySelector('.empty').hidden = active
+      for (const node of panel.querySelectorAll('select,button:not(.toggle)'))
+        node.disabled = !active
+      const toggle = panel.querySelector('.toggle')
+      toggle.textContent = active ? 'Destroy' : 'Recreate'
+      toggle.classList.toggle('recreate', !active)
+      count()
+    }
+    function create(panel) {
+      const price = panel.querySelector('.price')
+      const view = panel.querySelector('.view')
+      const range = panel.querySelector('.range')
+      const chart = createChart(panel.querySelector('.plot'), {
+        onStatus: (status) => state(panel, status),
+        onInspect() {
+          const { start, end, follow, period } = chart.viewport()
+          const bar = chart.inspect(
+            follow ? chart.analysisAnchor().cutoff : Math.floor((end - 1) / period) * period,
+          )
+          price.textContent = bar ? bar.close.toFixed(2) : ''
+          view.textContent =
+            (follow ? 'Latest' : 'History') + ' · ' + Math.round((end - start) / period) + ' bars'
+          const time = (t) => new Date(t).toISOString().slice(11, 16)
+          range.textContent = time(start) + ' to ' + time(end)
+          range.title = new Date(start).toUTCString() + ' to ' + new Date(end).toUTCString()
+        },
+      })
+      instances.set(panel, chart)
+      controls(panel, true)
+      chart.setSeries(panel.id + '/USD')
+      chart.setTimeframe(+panel.querySelector('select').value * 60000)
+      connected(panel, true)
+    }
+    function destroy(panel) {
+      const chart = instances.get(panel)
+      if (!chart) return
+      // A host and its child can both dispose the same instance during teardown.
+      chart.destroy()
+      chart.destroy()
+      instances.delete(panel)
+      state(panel, 'closed')
+      for (const node of panel.querySelectorAll('.price,.view,.range')) node.textContent = ''
+      controls(panel, false)
+    }
+    function append() {
+      const index = panels.childElementCount
+      if (index >= 4) return
+      const panel = document.querySelector('template').content.firstElementChild.cloneNode(true)
+      panel.id = 'ABCD'[index]
+      panel.setAttribute('aria-label', 'Chart ' + panel.id)
+      panel.querySelector('b').textContent = panel.id + ' / USD'
+      panel.querySelector('select').value = [1, 5, 15, 1][index]
+      panels.append(panel)
+      create(panel)
+    }
+    function destroyAll() {
+      for (const panel of instances.keys()) destroy(panel)
+    }
+    panels.addEventListener(
+      'change',
+      ({ target }) => {
+        if (target.matches('select'))
+          instances.get(target.closest('section'))?.setTimeframe(+target.value * 60000)
+      },
+      options,
+    )
+    panels.addEventListener(
+      'click',
+      ({ target }) => {
+        const panel = target.closest('section')
+        if (!panel || !target.matches('button')) return
+        const chart = instances.get(panel)
+        switch (target.dataset.op) {
+          case 'toggle':
+            return chart ? destroy(panel) : create(panel)
+          case 'in':
+            return chart.zoom(0.72)
+          case 'out':
+            return chart.zoom(1 / 0.72)
+          case 'live':
+            return chart.live()
+          case 'pause':
+            return connected(panel, panel.querySelector('.state').dataset.state === 'paused')
+        }
+      },
+      options,
+    )
+    add.addEventListener('click', append, options)
+    closeAll.addEventListener('click', destroyAll, options)
+    window.addEventListener(
+      'pagehide',
+      (event) => {
+        if (!event.persisted) {
+          life.abort()
+          destroyAll()
+        }
+      },
+      options,
+    )
+    append()
+    append()
+  </script>
+</html>

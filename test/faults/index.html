@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>S1 Chart · Проверка сбоев</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34">
+            <rect width="34" height="34" rx="9" fill="#142c4b" />
+            <path d="M9 11v15m8-21v16m8-10v14" stroke="#fff" />
+            <path d="M9 16v6m8-13v7" stroke="white" stroke-width="4" />
+            <path d="M25 14v8" stroke="#5af3bd" stroke-width="4" /></svg
+          >S1 Chart
+        </div>
+        <div class="nav">
+          <a href="http://127.0.0.1:8791/" target="_blank">План ↗</a
+          ><a href="http://127.0.0.1:8792/live" target="_blank">BTC/USD ↗</a>
+        </div>
+      </header>
+      <div class="headline">
+        <div>
+          <h1>Проверка сбоев</h1>
+          <p>Локальный WebSocket · Синтетические данные LAB/USD</p>
+        </div>
+        <div class="buttons">
+          <button id="all">Прогнать всё</button><button id="start">Запустить обрыв</button
+          ><button id="stop" hidden>Остановить</button>
+        </div>
+      </div>
+      <section class="progress">
+        <div><b id="passed">0 из 19</b> пройдено</div>
+        <div id="steps"></div>
+        <button id="save" disabled>Скачать отчёт ↓</button>
+      </section>
+      <div class="layout">
+        <aside>
+          <div class="menu">
+            <b>Сценарии</b
+            ><select id="speed" aria-label="Темп проверки">
+              <option value="850">Наглядно</option>
+              <option value="70">Быстро</option>
+            </select>
+          </div>
+          <div id="choices"></div>
+        </aside>
+        <section class="body">
+          <div class="card">
+            <div class="line">
+              <h2 id="title"></h2>
+              <span id="state" class="tag">Готов</span>
+            </div>
+            <p id="desc"></p>
+            <div class="expect" id="expected"></div>
+            <div class="line bar">
+              <span class="mono" id="period">LAB/USD · 1м</span
+              ><span id="live">Контрольная история</span>
+            </div>
+            <div id="plot"></div>
+            <div class="controls">
+              <span class="mono" id="progress">100 минут · UTC</span>
+              <div class="buttons">
+                <button id="again">Сбросить вид</button><button id="one">1м</button
+                ><button id="five">5м</button>
+              </div>
+            </div>
+            <div id="compare">
+              <div><small>Момент</small><b id="point">...</b></div>
+              <div><small>Ожидаем · O H L C</small><b id="oracle"></b></div>
+              <div><small>Получили · O H L C</small><b id="actual"></b></div>
+            </div>
+          </div>
+          <div class="card events">
+            <div class="line">
+              <h3>Журнал проверки</h3>
+              <span id="stats"></span>
+            </div>
+            <ol id="log"></ol>
+          </div>
+        </section>
+      </div>
+      <footer>
+        Тестовые команды доступны только на этом Mac. Сценарии не отправляют данные в Twelve Data.
+        Время указано в UTC. Для проверки повтора оставьте вкладку открытой.
+      </footer>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

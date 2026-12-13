@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>S1 Chart | Minimal integration</title>
+  <main style="max-width: 960px; margin: 6vh auto; font: 16px system-ui; color: #162e51">
+    <h2>DEMO / USD · 1m</h2>
+    <div id="plot" style="height: 55vh"></div>
+    <output></output>
+  </main>
+  <script type="module">
+    import { createChart } from '../index.js'
+    const chart = createChart(document.querySelector('#plot'))
+    const bars = Array.from({ length: 100 }, (_, i) => {
+      const open = 100 + Math.sin(i / 7),
+        close = 100 + Math.sin((i + 1) / 7)
+      return {
+        time: i * 60000,
+        open,
+        close,
+        high: Math.max(open, close) + 0.08,
+        low: Math.min(open, close) - 0.08,
+        revision: 1,
+      }
+    })
+    chart.setSeries('DEMO/USD')
+    chart.setHistory(bars)
+    // The source reports a newer snapshot for the same minute.
+    const latest = { ...bars.at(-1), high: 101.4, close: 101.2, revision: 2 }
+    chart.push(latest)
+    chart.push(bars.at(-1))
+    document.querySelector('output').value =
+      'Close after late revision · ' + chart.inspect(latest.time).close
+    addEventListener('pagehide', () => chart.destroy(), { once: true })
+  </script>
+</html>

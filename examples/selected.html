@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>S1 Chart | Two optional tools</title>
+  <style>
+    main {
+      max-width: 960px;
+      margin: 6vh auto;
+      font: 16px system-ui;
+      color: #162e51;
+    }
+    button {
+      padding: 10px 14px;
+      border: 1px solid #c9d8ea;
+      background: #f4f8ff;
+      border-radius: 8px;
+      color: #163b7b;
+      cursor: pointer;
+    }
+    output {
+      display: block;
+      padding: 14px 0;
+    }
+  </style>
+  <main>
+    <h2>DEMO / USD · 5m</h2>
+    <div id="plot" style="height: 55vh"></div>
+    <button id="xray">Candle X-Ray</button>
+    <button id="level">Level Story · 100</button>
+    <output aria-live="polite">Tap a candle to inspect its minutes or choose a tool.</output>
+  </main>
+  <script type="module">
+    import { createChart } from '../index.js'
+    const output = document.querySelector('output')
+    const chart = createChart(document.querySelector('#plot'), {
+      onSelect(detail) {
+        if (detail)
+          output.value = detail.bars.length + ' minutes · ' + detail.order.replaceAll('-', ' ')
+      },
+    })
+    const price = (i) => 100 + Math.sin(i / 12)
+    chart.setSeries(
+      'DEMO/USD',
+      Array.from({ length: 500 }, (_, i) => ({
+        time: i * 60000,
+        open: price(i),
+        close: price(i + 1),
+        high: Math.max(price(i), price(i + 1)) + 0.04,
+        low: Math.min(price(i), price(i + 1)) - 0.04,
+      })),
+    )
+    chart.setTimeframe(300000)
+    document.querySelector('#xray').onclick = () => chart.select(250 * 60000)
+    document.querySelector('#level').onclick = () => {
+      const events = chart.levelStory(100, 0.02)
+      output.value = events.length + ' confirmed reactions in view'
+    }
+    addEventListener('pagehide', () => chart.destroy(), { once: true })
+  </script>
+</html>
