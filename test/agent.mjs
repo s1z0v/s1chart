@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
-const root = process.env.DEMO_URL || 'http://127.0.0.1:8792/'
+const root = process.env.DEMO_URL || 'http://127.0.0.1:8792/demo/index.html'
 async function check(engine, touch) {
   const browser = await pw[engine].launch()
   try {
@@ -20,7 +20,7 @@ async function check(engine, touch) {
     page.on('request', (r) => {
       requests.push(r.url())
       if (
-        !r.url().startsWith(root) ||
+        new URL(r.url()).origin !== new URL(root).origin ||
         r.method() !== 'GET' ||
         ['xhr', 'fetch', 'ping'].includes(r.resourceType())
       )
@@ -52,7 +52,7 @@ async function check(engine, touch) {
       const [dl] = await Promise.all([page.waitForEvent('download'), action('Save JSON')])
       return JSON.parse(await readFile(await dl.path(), 'utf8'))
     }
-    await page.goto(root + 'examples/harness.html')
+    await page.goto(new URL('/examples/harness.html', root).href)
     await press('#verify')
     await page.getByText(/17 checks passed/).waitFor()
     assert.equal(sockets.length, 0)

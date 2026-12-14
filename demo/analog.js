@@ -185,14 +185,13 @@ export function historyPanel(chart, reset) {
   function refreshTimes() {
     if (!result?.matches.length || source) return
     // The accelerated demo has its own clock and can run ahead of UTC.
-    const now = location.pathname === '/live' ? Date.now() : result.cutoff
-    const options = el('past').options
-    ages = result.matches.map((m, i) => {
-      const age = elapsed(m.time, now)
-      const label = age + ' · ' + similarity(m)
-      if (options[i].text !== label) options[i].text = label
-      return age
-    })
+    const now = anchor.symbol === 'TEST/USD' ? result.cutoff : Date.now()
+    ages = result.matches.map((m) => elapsed(m.time, now))
+    for (const option of el('past').options) {
+      const i = Number(option.value)
+      const label = ages[i] + ' · ' + similarity(result.matches[i])
+      if (option.text !== label) option.text = label
+    }
     labelMatch()
   }
   on('match-when', 'toggle', () => {
@@ -228,7 +227,7 @@ export function historyPanel(chart, reset) {
     }
     const { stats: s, baseline: b } = result
     labelMatch()
-    el('past').selectedIndex = chosen
+    el('past').value = String(chosen)
     el('match-date').textContent = shortDate(m.time)
     el('cut').textContent =
       'Match starts ' +
@@ -304,15 +303,15 @@ export function historyPanel(chart, reset) {
     restoreTime ??= result?.matches[chosen]?.time
     result = data.result
     el('memory').style.minHeight = ''
-    chosen = Math.max(
-      0,
-      result.matches.findIndex((m) => m.time === restoreTime),
-    )
+    // Keep the fan in similarity order. The menu uses the original ranks as values.
+    const matches = result.matches
+    const recent = matches.map((_, i) => i).sort((a, b) => matches[b].time - matches[a].time)
+    chosen = recent.find((i) => matches[i].time === restoreTime) ?? recent[0] ?? 0
     restoreTime = null
     el('past').replaceChildren(
-      ...result.matches.map((m, i) => {
+      ...recent.map((i) => {
         const option = new Option('', i)
-        option.title = fullTime(m.time)
+        option.title = fullTime(matches[i].time)
         return option
       }),
     )
@@ -324,7 +323,7 @@ export function historyPanel(chart, reset) {
     update()
   }
   on('past', 'change', () => {
-    chosen = el('past').selectedIndex
+    chosen = Number(el('past').value)
     update()
   })
   function point(e) {
@@ -423,6 +422,7 @@ export function scenarioPanel(chart, busy) {
     map = null,
     zoom = 1
   const cash = (v) => v.toFixed(2)
+  const unit = ' ' + chart.viewport().symbol.split('/')[1]
   function duration(step) {
     const minutes = (step / 60000) * 12
     return minutes < 60 ? minutes + ' min' : minutes / 60 + (minutes === 60 ? ' hour' : ' hours')
@@ -551,7 +551,7 @@ export function scenarioPanel(chart, busy) {
     g.fillStyle = purple
     g.fill()
     el('probe').textContent =
-      idx < 0 ? '' : 'Path ' + (idx + 1) + ' · Candle ' + z + ' · ' + cash(v) + ' USD'
+      idx < 0 ? '' : 'Path ' + (idx + 1) + ' · Candle ' + z + ' · ' + cash(v) + unit
     map = { x, y, dx }
     el('observed').hidden = !replay && !frozen
     if (replay || frozen) {
@@ -560,13 +560,13 @@ export function scenarioPanel(chart, busy) {
         cash(actual.reduce((sum, r, i) => sum + Math.abs(r.close - a(i)), 0) / count)
       el('actual-label').textContent = count === 12 ? 'Actual price' : 'Closed candles'
       el('actual-price').textContent =
-        count === 12 ? cash(actual.at(-1).close) + ' USD' : count + ' of 12'
+        count === 12 ? cash(actual.at(-1).close) + unit : count + ' of 12'
       el('errors').textContent = count
         ? 'Kronos ' +
           mae((i) => mid[i]) +
-          ' USD · Baseline ' +
+          unit + ' · Baseline ' +
           mae(() => origin) +
-          ' USD over ' +
+          unit + ' over ' +
           count +
           (count === 1 ? ' candle.' : ' candles.')
         : ''
@@ -674,11 +674,6 @@ export function scenarioPanel(chart, busy) {
       }
       if (i < 128) bars.push(b)
     }
-    if (location.hostname !== '127.0.0.1') {
-      busy()
-      message('Kronos requires the local demo server.')
-      return
-    }
     const body = JSON.stringify({
       start,
       step,
@@ -696,7 +691,7 @@ export function scenarioPanel(chart, busy) {
     busy('Kronos is calculating…', horizon + ' · 24 scenarios')
     message('Calculating from 128 closed candles…')
     try {
-      const r = await fetch('http://127.0.0.1:8798/forecast', {
+      const r = await fetch('/forecast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: current.signal,
@@ -740,7 +735,7 @@ export function scenarioPanel(chart, busy) {
         origin,
       }
       el('horizon').textContent = 'Forecast in ' + duration(step)
-      el('target').textContent = cash(mid[11]) + ' USD'
+      el('target').textContent = cash(mid[11]) + unit
       el('rise-count').textContent = up + ' up'
       el('same-count').textContent = 24 - up - down + ' flat'
       el('fall-count').textContent = down + ' down'
@@ -769,7 +764,7 @@ export function scenarioPanel(chart, busy) {
         message(
           current.signal.aborted
             ? 'Kronos timed out. Please retry.'
-            : 'Kronos is offline. Start the local adapter and try again.',
+            : 'Kronos is busy. Please retry in a few seconds.',
           true,
         )
     } finally {

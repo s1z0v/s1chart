@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
-const url = process.env.DEMO_URL || 'http://127.0.0.1:8792/'
+const url = process.env.DEMO_URL || 'http://127.0.0.1:8792/demo/index.html'
 async function check(engine, touch) {
   const browser = await pw[engine].launch()
   try {

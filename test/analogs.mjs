@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
-const url = process.env.DEMO_URL || 'http://127.0.0.1:8792/'
+const url = process.env.DEMO_URL || 'http://127.0.0.1:8792/demo/index.html'
 const live = new URL(url).pathname === '/live'
 async function check(engine, touch) {
   const browser = await pw[engine].launch()
@@ -47,6 +47,7 @@ async function check(engine, touch) {
                   m.slice(i + 1).every((b) => Math.abs(b.time - a.time) >= 40 * window.step),
               ),
               first: m[0]?.time,
+              newestFirst: m.map((_, i) => i).sort((a, b) => m[b].time - m[a].time),
               points: m.slice(0, 7).map((a) => a.path.map((x) => (hi - x) / (hi - lo))),
             }
           })
@@ -74,7 +75,7 @@ async function check(engine, touch) {
       { timeout: 80000 },
     )
     const meta = await p.evaluate(() => window.check)
-    console.log(engine, touch ? 'touch' : 'mouse', JSON.stringify({ ...meta, points: undefined }))
+    console.log(engine, touch ? 'touch' : 'mouse', JSON.stringify({ ...meta, points: undefined, newestFirst: undefined }))
     if (meta.n) {
       assert.ok(meta.valid && meta.n <= 100 && meta.base > 0)
       assert.ok(await p.locator('#fan').isHidden())
@@ -82,6 +83,10 @@ async function check(engine, touch) {
       assert.equal(await p.innerText('#match-rate'), meta.matchRate)
       assert.equal(await p.innerText('#base-rate'), meta.baseRate)
       assert.equal(await p.locator('#past option').count(), meta.n)
+      assert.deepEqual(
+        await p.locator('#past option').evaluateAll((opts) => opts.map((o) => Number(o.value))),
+        meta.newestFirst,
+      )
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === innerWidth))
       const checkAge = async () => {
         const labels = await p.evaluate(() => {

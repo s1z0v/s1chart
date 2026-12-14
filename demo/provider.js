@@ -9,6 +9,7 @@ const same = (a, b) => a && b && ['open', 'high', 'low', 'close'].every((k) => a
 const covers = (a, b) => a.high >= b.high && a.low <= b.low
 
 export function twelve(client, key, archive, Socket = WebSocket) {
+  const max = archive.max ?? 100000
   const ws = new Socket('wss://ws.twelvedata.com/v1/quotes/price', {
     headers: { 'X-TD-APIKEY': key },
     handshakeTimeout: 12000,
@@ -40,7 +41,7 @@ export function twelve(client, key, archive, Socket = WebSocket) {
     if (loaded && peer.readyState === 1) {
       const bars = Array.from(snapshot.values())
         .sort((a, b) => a.time - b.time)
-        .slice(-100000)
+        .slice(-max)
       peer.send(JSON.stringify({ type: 'history', bars, symbol }))
     }
     return true
@@ -53,7 +54,7 @@ export function twelve(client, key, archive, Socket = WebSocket) {
     } else {
       const b = msg.value
       snapshot.set(b.time, b)
-      if (snapshot.size > 100000) {
+      if (snapshot.size > max) {
         // Late inserts may not have insertion order equal to event time.
         let earliest = Infinity
         for (const t of snapshot.keys()) if (t < earliest) earliest = t
@@ -241,7 +242,7 @@ export function twelve(client, key, archive, Socket = WebSocket) {
       type: 'history',
       bars: Array.from(merged.values())
         .sort((a, b) => a.time - b.time)
-        .slice(-100000),
+        .slice(-max),
     })
   }
   async function history() {

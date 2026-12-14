@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 async function mobileLens(p) {
   await p.setViewportSize({ width: 320, height: 568 })
-  await p.goto(process.env.DEMO_URL || 'http://127.0.0.1:8792/')
+  await p.goto(process.env.DEMO_URL || 'http://127.0.0.1:8792/demo/index.html')
   await p.waitForSelector('#example:enabled')
   await p.locator('[data-min="5"]').tap()
   const tapBar = async (fraction) => {
@@ -60,7 +60,7 @@ async function test(engine, w, touch = false) {
       errors.push(e.message)
     })
     p.setDefaultTimeout(4500)
-    await p.goto((process.env.DEMO_URL || 'http://127.0.0.1:8792/') + '#level')
+    await p.goto((process.env.DEMO_URL || 'http://127.0.0.1:8792/demo/index.html') + '#level')
     await p.waitForSelector('#counts span')
     await p.waitForTimeout(160)
     const c = p.locator('#chart canvas')

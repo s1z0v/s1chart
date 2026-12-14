@@ -12,7 +12,7 @@ function minuteTime(raw) {
     return NaN
   return t
 }
-export function archive(key, request = fetch, now = Date.now) {
+export function archive(key, request = fetch, now = Date.now, max = 100000) {
   let bars = [],
     last = 0,
     inflight = null,
@@ -39,7 +39,6 @@ export function archive(key, request = fetch, now = Date.now) {
       .sort((a, b) => a.time - b.time)
       .slice(-max)
   }
-  const max = 100000
   function merge(input) {
     const map = new Map(bars.map((b) => [b.time, b]))
     for (const b of input) map.set(b.time, b)
@@ -172,6 +171,7 @@ export function archive(key, request = fetch, now = Date.now) {
     }
   }
   return {
+    max,
     read,
     remember,
     watch(fn) {

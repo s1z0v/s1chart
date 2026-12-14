@@ -11,7 +11,7 @@ try {
     if (/(forecast|analog|worker|\/demo\/)/.test(r.url())) errors.push(r.url())
   })
   for (const name of ['basic', 'selected']) {
-    await p.goto(new URL('examples/' + name + '.html', url).href)
+    await p.goto(new URL('/examples/' + name + '.html', url).href)
     await p.waitForSelector('#plot canvas', { timeout: 3500 })
     if (name === 'basic') assert.match(await p.innerText('output'), /101\.2/)
     else {

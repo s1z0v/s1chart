@@ -195,6 +195,24 @@ let started = false
 let shell,
   historyTools,
   ended = false
+function connectionStatus(status) {
+  if (status === 'streaming') {
+    if (!started) tools.start()
+    started = true
+    el('example').disabled = !enabled('example')
+    if (preview) {
+      preview = false
+      example()
+    }
+  }
+  el('status').textContent = {
+    connecting: 'Connecting',
+    streaming: 'Connected',
+    invalid: 'Invalid data',
+    reconnecting: 'Reconnecting',
+  }[status]
+  el('status').dataset.ok = status === 'streaming'
+}
 const chart = createChart(el('chart'), {
   onSelect: enabled('example') ? display : undefined,
   onDataChange: () => {
@@ -203,24 +221,7 @@ const chart = createChart(el('chart'), {
     historyTools?.refresh()
     shell?.refresh()
   },
-  onStatus(status) {
-    if (status === 'streaming') {
-      if (!started) tools.start()
-      started = true
-      el('example').disabled = !enabled('example')
-      if (preview) {
-        preview = false
-        example()
-      }
-    }
-    el('status').textContent = {
-      connecting: 'Connecting',
-      streaming: 'Connected',
-      invalid: 'Invalid data',
-      reconnecting: 'Reconnecting',
-    }[status]
-    el('status').dataset.ok = status === 'streaming'
-  },
+  onStatus: connectionStatus,
   onInspect(hit) {
     historyTools?.refresh()
     shell?.refresh()
@@ -247,26 +248,47 @@ const tools =
         destroy() {},
       }
 const navigationLab = navigation(chart)
-const real = location.pathname === '/live'
-if (real) {
-  document.querySelector('h1').textContent = 'BTC / USD'
-  el('feed').textContent = 'Twelve Data · WebSocket'
-}
-chart.setSeries(real ? 'BTC/USD' : 'TEST/USD')
-chart.connect(
-  (location.protocol === 'https:' ? 'wss://' : 'ws://') +
-    location.host +
-    (real ? '/twelve' : '/feed'),
-)
+const [symbol, feed] = location.pathname === '/demo/index.html'
+  ? ['TEST/USD', '/feed']
+  : location.pathname === '/live'
+    ? ['BTC/USD', '/twelve']
+    : ['BTC/USDT', null]
+const quote = symbol.split('/')[1]
+document.querySelector('h1').textContent = symbol.replace('/', ' / ')
+el('feed').textContent = !feed ? 'Binance · Spot' : feed === '/feed' ? 'Simulated WebSocket' : 'Twelve Data · WebSocket'
+chart.setSeries(symbol)
+const spot = feed ? null : spotFeed(chart, connectionStatus)
+if (feed) chart.connect((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + feed)
 const buttons = document.querySelectorAll('[data-min]')
+// In the demo a timeframe button changes the time per candle, not the zoom.
+// Retain the original midpoint when a wider window hits a history boundary.
+let periodAnchor
+function switchPeriod(period) {
+  const before = chart.viewport()
+  if (before.period === period) return
+  const sameView = periodAnchor && periodAnchor.view.period === before.period &&
+    periodAnchor.view.start === before.start && periodAnchor.view.end === before.end &&
+    periodAnchor.view.follow === before.follow
+  const anchor = sameView ? periodAnchor : {
+    center: (before.start + before.end) / 2,
+    count: (before.end - before.start) / before.period,
+    follow: before.follow,
+  }
+  chart.setTimeframe(period)
+  if (!started || !anchor.count) return
+  const half = anchor.count * period / 2
+  chart.setWindow(anchor.center - half, anchor.center + half, anchor.follow)
+  periodAnchor = { ...anchor, view: chart.viewport() }
+}
 for (const b of buttons)
   b.onclick = () => {
     tools.reset()
     shell?.closeExport()
-    chart.setTimeframe(Number(b.dataset.min) * 60000)
+    switchPeriod(Number(b.dataset.min) * 60000)
     for (const item of buttons) item.setAttribute('aria-pressed', String(b === item))
   }
 el('edge').onclick = () => {
+  periodAnchor = null
   if (!el('prediction').hidden && el('replay').getAttribute('aria-pressed') === 'true')
     el('now').click()
   else chart.live()
@@ -277,6 +299,7 @@ window.addEventListener(
   'pagehide',
   () => {
     ended = true
+    spot?.destroy()
     shell?.destroy()
     historyTools?.destroy()
     navigationLab.destroy()
@@ -422,10 +445,10 @@ function analysis(chart) {
       events = chart.levelStory(level, tolerance)
       el('story-title').textContent =
         money(level) +
-        ' USD · ' +
+        ' ' + quote + ' · ' +
         events.length +
         (events.length === 1 ? ' reaction' : ' reactions')
-      el('rule').textContent = 'Tolerance ±' + tolerance.toFixed(3) + ' USD.'
+      el('rule').textContent = 'Tolerance ±' + tolerance.toFixed(3) + ' ' + quote + '.'
       if (
         old !== events.map((e) => e.kind + e.time).join(',') ||
         !events.length ||
@@ -1339,6 +1362,7 @@ function workspace() {
   }
   function show(id) {
     if (id && !enabled(id)) return
+    if (historyMode(id) || id === 'draw') spot?.expand()
     const changed = tool !== id
     if (changed) {
       closeHelp()
@@ -1680,6 +1704,176 @@ function workspace() {
       listeners.abort()
       forecast?.destroy()
       kronosBusy()
+    },
+  }
+}
+
+// This adapter is scoped to the home page. Both sources are public spot klines.
+// The trade count is the per-minute revision, independent of arrival order.
+function spotFeed(chart, notify) {
+  const minute = 60000
+  const history = new Map()
+  let socket, retry, watch, poll, loader, attempts = 0
+  let target = 3000, expanding = false
+  let ready = false, live = false, stopped = false, latest = 0, fetching = false
+  const controller = new AbortController()
+  const status = el('status')
+  const alternate = document.createElement('a')
+  alternate.href = '/live'
+  alternate.textContent = 'Open BTC/USD'
+  alternate.hidden = true
+  status.after(alternate)
+  function candle(time, o, h, l, c, revision) {
+    if (!Number.isSafeInteger(time) || time <= 0 || time % minute ||
+        !Number.isSafeInteger(revision) || revision < 0 ||
+        ![o,h,l,c].every(x => typeof x === 'string' && Number.isFinite(+x) && +x > 0) ||
+        +l > Math.min(+o,+c) || +h < Math.max(+o,+c)) throw Error('Bad BTCUSDT minute')
+    return {time, open:+o, high:+h, low:+l, close:+c, revision}
+  }
+  function remember(row) {
+    const old = history.get(row.time)
+    if (old && row.revision <= old.revision) return false
+    if (history.size >= 20000 && !old) {
+      let first = Infinity
+      for (const t of history.keys()) if (t < first) first = t
+      if (row.time < first) return false
+      history.delete(first)
+    }
+    history.set(row.time, row)
+    latest = Math.max(latest, row.time)
+    return true
+  }
+  function snapshot() {
+    chart.setHistory(Array.from(history.values()).sort((a,b) => a.time - b.time))
+  }
+  function updateStatus() {
+    if (stopped) return
+    if (ready && (!live || status.dataset.ok !== 'true')) notify('streaming')
+    else notify(attempts ? 'reconnecting' : 'connecting')
+    if (!live || !ready) {
+      status.dataset.ok = 'false'
+      status.textContent = ready ? 'Snapshot' : attempts ? 'Retrying' : 'Connecting'
+    }
+    alternate.hidden = ready || !attempts
+    el('feed').textContent = ready && live ? 'Binance · WebSocket' : 'Binance · Spot'
+  }
+  async function read(limit, end) {
+    const url = new URL('https://data-api.binance.vision/api/v3/klines')
+    url.search = new URLSearchParams({symbol:'BTCUSDT', interval:'1m', limit})
+    if (end != null) url.searchParams.set('endTime', end)
+    const response = await fetch(url, {
+      credentials:'omit', cache:'no-store', redirect:'error',
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)])
+    })
+    if (!response.ok) throw Error('History unavailable')
+    const rows = await response.json()
+    if (!Array.isArray(rows) || !rows.length || rows.length > limit) throw Error('Invalid history')
+    return rows.map(r => candle(r[0],r[1],r[2],r[3],r[4],r[8]))
+  }
+  async function older() {
+    // Load up to 20k minutes once, in batches to avoid resetting an active gesture per page.
+    if (stopped || expanding || !ready || history.size >= target) return
+    expanding = true
+    try {
+      let first = Math.min(...history.keys())
+      for (let n = 0; !stopped && n < 20 && history.size < target; n++) {
+        const rows = await read(1000, first - 1)
+        if (stopped || rows.at(-1).time >= first) return
+        for (const row of rows) remember(row)
+        first = rows[0].time
+        if (n === 1 || history.size >= target || rows.length < 1000) snapshot()
+        if (rows.length < 1000) break
+      }
+    } catch { if (!stopped) snapshot() }
+    finally { expanding = false }
+  }
+  async function refresh() {
+    if (stopped || fetching) return
+    clearTimeout(poll)
+    fetching = true
+    try {
+      const rows = await read(ready ? Math.min(1000, Math.max(4, Math.ceil((Date.now()-latest)/minute)+3)) : 1000)
+      if (stopped) return
+      for (const row of rows) if (remember(row) && ready) chart.push(row)
+      if (!ready) {
+        snapshot()
+        ready = true
+        loader = setTimeout(older, 250)
+      }
+      updateStatus()
+    } catch {
+      if (!stopped && !ready) {
+        status.textContent = 'Unavailable'
+        alternate.hidden = false
+      }
+    } finally {
+      fetching = false
+      if (!stopped && (!ready || !live)) poll = setTimeout(refresh, 15000)
+    }
+  }
+  function open() {
+    if (stopped) return
+    let ws
+    try {
+      ws = socket = new WebSocket('wss://data-stream.binance.vision/ws/btcusdt@kline_1m')
+    } catch {
+      attempts++
+      retry = setTimeout(open, 30000)
+      updateStatus()
+      return
+    }
+    function recover() {
+      if (stopped || socket !== ws) return
+      socket = null
+      clearTimeout(watch)
+      ws.onmessage = ws.onclose = ws.onerror = null
+      ws.close()
+      live = false
+      retry = setTimeout(open, Math.min(30000, 1000 * 2 ** Math.min(5, attempts++)))
+      updateStatus()
+      if (!fetching && !poll) poll = setTimeout(refresh, 3500)
+    }
+    function arm() {
+      clearTimeout(watch)
+      watch = setTimeout(recover, 18000)
+    }
+    arm()
+    ws.onclose = ws.onerror = recover
+    ws.onmessage = e => {
+      if (stopped || socket !== ws) return
+      try {
+        const msg = JSON.parse(e.data), k = msg.k
+        if (msg.e !== 'kline' || msg.s !== 'BTCUSDT' || k.s !== msg.s || k.i !== '1m') return
+        const row = candle(k.t,k.o,k.h,k.l,k.c,k.n)
+        const catchUp = ready && (!live || row.time > latest + minute)
+        arm()
+        live = true
+        attempts = 0
+        if (ready) { clearTimeout(poll); poll = null }
+        if (catchUp) refresh()
+        if (remember(row) && ready) chart.push(row)
+        if (status.dataset.ok !== 'true' && ready) updateStatus()
+      } catch { recover() }
+    }
+  }
+  refresh()
+  open()
+  function destroy() {
+    stopped = true
+    controller.abort()
+    for (const timer of [retry,watch,poll,loader]) clearTimeout(timer)
+    if (socket) {
+      socket.onclose = socket.onerror = socket.onmessage = null
+      socket.close()
+    }
+    history.clear()
+    alternate.remove()
+  }
+  return {
+    destroy,
+    expand() {
+      target = 20000
+      if (ready) older()
     },
   }
 }

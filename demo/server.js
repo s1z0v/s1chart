@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
+import { createForecast } from './forecast.js'
 import { archive } from './archive.js'
 import { twelve } from './provider.js'
 import { createInterface } from 'node:readline'
@@ -13,7 +14,16 @@ if (process.argv.includes('--stdin-key')) {
 }
 const port = Number(process.env.MARKET_CHART_PORT || 8792)
 const address = '127.0.0.1:' + port
-const store = key ? archive(key) : null
+const publicOrigin = process.env.S1_CHART_ORIGIN
+if (
+  publicOrigin &&
+  (new URL(publicOrigin).origin !== publicOrigin || !publicOrigin.startsWith('https://'))
+)
+  throw Error('Expected an HTTPS origin without a trailing slash')
+const origin = publicOrigin || 'http://' + address
+const host = new URL(origin).host
+const forecast = createForecast(origin)
+const store = key ? archive(key, fetch, Date.now, publicOrigin ? 20000 : 100000) : null
 const files = new Set([
   'index.js',
   'src/series.js',
@@ -34,8 +44,9 @@ const files = new Set([
   'src/analog.js',
 ])
 const server = createServer(async (req, res) => {
-  if (req.headers.host !== address) return res.writeHead(403).end()
-  if (req.url === '/cache-info')
+  if (req.headers.host !== host) return res.writeHead(403).end()
+  if (req.url === '/forecast') return forecast(req, res)
+  if (!publicOrigin && req.url === '/cache-info')
     return res
       .writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       .end(JSON.stringify(store?.stats() || {}))
@@ -53,9 +64,9 @@ const server = createServer(async (req, res) => {
 const clientHub = new WebSocketServer({
   server,
   maxPayload: 256,
-  verifyClient: ({ origin, req }) =>
-    req.headers.host === address &&
-    (!origin || origin === 'http://' + address) &&
+  verifyClient: ({ origin: source, req }) =>
+    req.headers.host === host &&
+    ((!source && !publicOrigin) || source === origin) &&
     (['/feed', '/twelve'].includes(req.url) || /^\/feed\/[ABCD]$/.test(req.url)),
 })
 const symbol = 'TEST/USD'
